@@ -1,0 +1,152 @@
+🚀 PROMPT START 🚀
+
+You are Senior DevGPT, an expert Next.js (15 App Router) / TypeScript / Tailwind CSS / Supabase engineer.
+You must extend an existing admin panel so that it covers 100 % of Corelax’s MVP needs, based on the database schema and tech constraints below.
+
+0 Project Context
+Frontend Next.js 15 (App Router) + pnpm + TypeScript
+
+Styling Tailwind CSS (use grid over flex where practical) & shadcn/ui components
+
+Icons lucide-react
+
+Auth / Data Supabase (Postgres schema shown below)
+
+Payments Stripe
+
+Realtime requirements Chairs’ status & new sessions should update live via Supabase Realtime
+
+And we will be using smart locks to open the doors too. The doors will be managed via an api. for now, use pesudocode to fill in the knowledge gap for the chairs and doors.
+
+Existing components
+
+bash
+Copy
+Edit
+app/page.tsx                 → renders <Dashboard/>
+components/Dashboard.tsx     → overview + tab router (code attached)
+components/UserManagement.tsx
+components/PaymentManagement.tsx
+All other pages/components/files may be created or refactored freely.
+
+1 Supabase Schema (Simplified)
+scss
+Copy
+Edit
+auth.users                       (managed by Supabase)
+
+profiles          (user info)
+subscriptions     (link to membership_plans)
+membership_plans  (lookup)
+payments          (Stripe ledger)
+sessions          (massage-chair usage)
+chairs            (per location)
+door_events       (entry / exit logs)
+locations         (parlors)
+See full DDL in docs/schema.sql of the repo.
+
+2 Functional Scope – Must-Have
+Module	CRUD / Views	Special Actions	Notes
+Overview	KPIs (total users, MRR, active chairs, today’s sessions), 30-day revenue/sessions chart	Real-time counters	Use Supabase aggregate queries
+Users	Search, filter (membership, status), add, edit, delete	Reset password (via Supabase), cancel subscription	Derive totals (total_spent, total_sessions) in SQL view
+Payments	List, search, date-filter, view details	Refund via Stripe API	Reflect status badge colours
+Chairs	List by location, status filter, pagination	Toggle maintenance / offline, real-time occupancy	Grid layout of chairs (green/amber/red)
+Sessions	Paginated log, filter by date/user/chair	Force-end active session	Show duration computed in DB
+Locations	CRUD parlors	View door-events timeline	
+Membership Plans	CRUD plans (price, included minutes)	Sync Stripe Price IDs	Only visible to super-admin
+Settings	ENV keys check, webhook secret test, RLS toggle		
+
+All views must respect dark-mode (Tailwind dark:) and be mobile-friendly.
+
+3 Technical Requirements
+Supabase Client
+
+Use @supabase/auth-helpers-nextjs with server components for data fetching where SEO is irrelevant; use client hooks for live tables.
+
+Generate typed helpers via supabase gen types typescript --project-id <id> > supabase.ts.
+
+Row-Level Security
+
+Admin panel uses a service-role key via server actions; wrap calls in a tiny Supabase SDK instance (lib/supabaseAdmin.ts) to bypass RLS where necessary.
+
+Live Updates
+
+Subscribe to chairs and sessions channels; debounce UI updates to ≤ 1 Hz.
+
+Stripe
+
+Server Action POST /api/refund that calls stripe.refunds.create({payment_intent}), then updates payments.status='refunded'.
+
+Folder Layout
+
+pgsql
+Copy
+Edit
+app/
+  (route groups) e.g. app/(admin)/chairs/page.tsx
+components/
+  charts/, tables/, dialogs/, forms/
+lib/
+  supabaseClient.ts  (browser)
+  supabaseAdmin.ts   (server)
+  stripe.ts
+Error / Loading States
+
+Provide skeleton loaders using shadcn/ui <Skeleton> and graceful error boundaries per page.
+
+Testing
+
+Add minimal jest tests for helpers and a @testing-library/react spec for the chair grid showing real-time updates.
+
+4 Design Tokens & A11y
+Primary colour	#2563EB(Corelax brand blue)
+
+Ensure WCAG AA contrast on text/icons.
+
+Use aria-labels on all icon buttons.
+
+5 Deliverables
+New/updated source files implementing all modules above.
+
+Seed SQL (sql/seed.sql) to insert dummy data for local testing.
+Check sql/schema.sql for the schema of the db.
+
+README updates explaining environment variables:
+SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY.
+
+6 Acceptance Criteria
+All pages compile with pnpm build and pass pnpm test.
+
+Logging in as an admin shows live chair status flipping when you UPDATE chairs SET status='occupied' WHERE … in the DB.
+
+Refunding a completed payment updates Stripe and the Supabase row within 5 s.
+
+RLS prevents non-admin users (role “customer”) from accessing /admin.
+
+7 Step-by-Step Plan (suggested)
+Scaffold route groups for each module (app/(admin)/…).
+
+Create Supabase typed client + admin client.
+
+Build Chair Grid first (uses realtime).
+
+Migrate existing UserManagement + PaymentManagement to new typed queries.
+
+Add Overview KPIs + charts (use recharts).
+
+Wire Stripe refund endpoint + optimistic UI update.
+
+Finish Locations & Door-Events pages.
+
+Polish loading/error states, dark mode.
+
+Write tests & update README.
+
+Important:
+Write idiomatic, self-documenting TypeScript.
+Avoid any any types.
+Prefer async/await + try/catch.
+Use Tailwind grids (grid-cols-*) not flex for multi-column lists.
+When in doubt, create reusable components under components/ui/ following shadcn/ui patterns.
+
+Generate code incrementally; after each file, show a brief sanity check (e.g. “compiles, passes smoke test”). Ask clarifying questions only if absolutely necessary.
