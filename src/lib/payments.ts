@@ -6,7 +6,7 @@ export async function getPayments(): Promise<Payment[]> {
     .from('payments')
     .select(`
       *,
-      users!inner(name, email)
+      profiles!inner(name, phone)
     `)
     .order('created_at', { ascending: false })
 

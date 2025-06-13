@@ -81,8 +81,8 @@ export type Database = {
             foreignKeyName: "payments_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -135,49 +135,34 @@ export type Database = {
             foreignKeyName: "sessions_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
-      users: {
+      profiles: {
         Row: {
-          created_at: string | null
-          email: string
-          id: string
-          last_visit: string | null
-          membership_type: string | null
-          name: string
+          user_id: string
+          name: string | null
           phone: string | null
-          subscription_status: string | null
-          total_sessions: number | null
-          total_spent: number | null
+          membership_type: string | null
+          created_at: string | null
           updated_at: string | null
         }
         Insert: {
-          created_at?: string | null
-          email: string
-          id?: string
-          last_visit?: string | null
-          membership_type?: string | null
-          name: string
+          user_id: string
+          name?: string | null
           phone?: string | null
-          subscription_status?: string | null
-          total_sessions?: number | null
-          total_spent?: number | null
+          membership_type?: string | null
+          created_at?: string | null
           updated_at?: string | null
         }
         Update: {
-          created_at?: string | null
-          email?: string
-          id?: string
-          last_visit?: string | null
-          membership_type?: string | null
-          name?: string
+          user_id?: string
+          name?: string | null
           phone?: string | null
-          subscription_status?: string | null
-          total_sessions?: number | null
-          total_spent?: number | null
+          membership_type?: string | null
+          created_at?: string | null
           updated_at?: string | null
         }
         Relationships: []

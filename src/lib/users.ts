@@ -3,7 +3,7 @@ import { User } from '@/types'
 
 export async function getUsers(): Promise<User[]> {
   const { data, error } = await supabase
-    .from('users')
+    .from('profiles')
     .select('*')
     .order('created_at', { ascending: false })
 
@@ -16,9 +16,9 @@ export async function getUsers(): Promise<User[]> {
 
 export async function getUserById(id: string): Promise<User | null> {
   const { data, error } = await supabase
-    .from('users')
+    .from('profiles')
     .select('*')
-    .eq('id', id)
+    .eq('user_id', id)
     .single()
 
   if (error) {
@@ -30,7 +30,7 @@ export async function getUserById(id: string): Promise<User | null> {
 
 export async function createUser(userData: Omit<User, 'id' | 'created_at' | 'updated_at'>): Promise<User> {
   const { data, error } = await supabase
-    .from('users')
+    .from('profiles')
     .insert([userData])
     .select()
     .single()
@@ -44,9 +44,9 @@ export async function createUser(userData: Omit<User, 'id' | 'created_at' | 'upd
 
 export async function updateUser(id: string, userData: Partial<User>): Promise<User> {
   const { data, error } = await supabase
-    .from('users')
+    .from('profiles')
     .update({ ...userData, updated_at: new Date().toISOString() })
-    .eq('id', id)
+    .eq('user_id', id)
     .select()
     .single()
 
@@ -59,9 +59,9 @@ export async function updateUser(id: string, userData: Partial<User>): Promise<U
 
 export async function deleteUser(id: string): Promise<void> {
   const { error } = await supabase
-    .from('users')
+    .from('profiles')
     .delete()
-    .eq('id', id)
+    .eq('user_id', id)
 
   if (error) {
     throw new Error(error.message)
