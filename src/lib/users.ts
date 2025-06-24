@@ -11,7 +11,7 @@ export async function getUsers(): Promise<User[]> {
     throw new Error(error.message)
   }
 
-  return data || []
+  return (data as unknown as User[]) || []
 }
 
 export async function getUserById(id: string): Promise<User | null> {
@@ -25,13 +25,13 @@ export async function getUserById(id: string): Promise<User | null> {
     throw new Error(error.message)
   }
 
-  return data
+  return data as unknown as User
 }
 
 export async function createUser(userData: Omit<User, 'id' | 'created_at' | 'updated_at'>): Promise<User> {
   const { data, error } = await supabase
     .from('profiles')
-    .insert([userData])
+    .insert([userData as unknown])
     .select()
     .single()
 
@@ -39,7 +39,7 @@ export async function createUser(userData: Omit<User, 'id' | 'created_at' | 'upd
     throw new Error(error.message)
   }
 
-  return data
+  return data as unknown as User
 }
 
 export async function updateUser(id: string, userData: Partial<User>): Promise<User> {
@@ -54,7 +54,7 @@ export async function updateUser(id: string, userData: Partial<User>): Promise<U
     throw new Error(error.message)
   }
 
-  return data
+  return data as unknown as User
 }
 
 export async function deleteUser(id: string): Promise<void> {

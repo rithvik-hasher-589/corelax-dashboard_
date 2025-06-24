@@ -1,15 +1,44 @@
+export type UserRole = 'master_admin' | 'franchisee' | 'staff' | 'customer'
+
 export interface User {
-  id: string
-  email: string
+  user_id: string
+  role: UserRole
+  franchise_id?: string | null
   name: string
   phone?: string | null
   membership_type: string | null
-  subscription_status: string | null
-  total_sessions: number | null
-  total_spent: number | null
-  last_visit?: string | null
+  is_approved: boolean
+  approved_by?: string | null
+  approved_at?: string | null
   created_at: string | null
   updated_at: string | null
+}
+
+export interface Franchise {
+  id: string
+  name: string
+  owner_name: string
+  contact_email: string
+  contact_phone?: string | null
+  contract_start: string
+  contract_end?: string | null
+  commission_rate: number
+  status: 'active' | 'inactive' | 'suspended' | 'terminated'
+  address?: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Location {
+  id: string
+  franchise_id: string
+  name: string
+  address?: string | null
+  timezone: string
+  operating_hours?: any
+  capacity: number
+  created_at: string
+  updated_at: string
 }
 
 export interface Payment {

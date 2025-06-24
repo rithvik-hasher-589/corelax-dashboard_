@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabase'
+import { useState, useEffect, useCallback } from 'react'
+// import { supabase } from '@/lib/supabase'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -30,12 +30,7 @@ export default function ChairGrid() {
   const [selectedLocation, setSelectedLocation] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    loadData()
-    setupRealtimeSubscription()
-  }, [])
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       // Mock locations for now since they're not in the database yet
       const mockLocations = [
@@ -102,7 +97,12 @@ export default function ChairGrid() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    loadData()
+    setupRealtimeSubscription()
+  }, [loadData])
 
   const setupRealtimeSubscription = () => {
     // Disable realtime for now to avoid errors when tables don't exist
