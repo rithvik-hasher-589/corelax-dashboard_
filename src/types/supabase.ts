@@ -12,71 +12,269 @@ export type Database = {
       chairs: {
         Row: {
           chair_number: number
-          chair_type: string
+          chair_type: Database["public"]["Enums"]["chair_type_enum"]
           created_at: string | null
           id: string
           last_maintenance: string | null
-          status: string | null
-          total_usage_hours: number | null
+          location_id: string
+          status: Database["public"]["Enums"]["chair_status_enum"] | null
+          total_usage_minutes: number | null
           updated_at: string | null
         }
         Insert: {
           chair_number: number
-          chair_type: string
+          chair_type: Database["public"]["Enums"]["chair_type_enum"]
           created_at?: string | null
           id?: string
           last_maintenance?: string | null
-          status?: string | null
-          total_usage_hours?: number | null
+          location_id: string
+          status?: Database["public"]["Enums"]["chair_status_enum"] | null
+          total_usage_minutes?: number | null
           updated_at?: string | null
         }
         Update: {
           chair_number?: number
-          chair_type?: string
+          chair_type?: Database["public"]["Enums"]["chair_type_enum"]
           created_at?: string | null
           id?: string
           last_maintenance?: string | null
-          status?: string | null
-          total_usage_hours?: number | null
+          location_id?: string
+          status?: Database["public"]["Enums"]["chair_status_enum"] | null
+          total_usage_minutes?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chairs_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      door_events: {
+        Row: {
+          event_time: string | null
+          event_type: Database["public"]["Enums"]["door_event_enum"]
+          id: string
+          location_id: string
+          user_id: string | null
+        }
+        Insert: {
+          event_time?: string | null
+          event_type: Database["public"]["Enums"]["door_event_enum"]
+          id?: string
+          location_id: string
+          user_id?: string | null
+        }
+        Update: {
+          event_time?: string | null
+          event_type?: Database["public"]["Enums"]["door_event_enum"]
+          id?: string
+          location_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "door_events_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "door_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      franchises: {
+        Row: {
+          address: string | null
+          commission_rate: number | null
+          contact_email: string
+          contact_phone: string | null
+          contract_end: string | null
+          contract_start: string
+          created_at: string | null
+          id: string
+          name: string
+          owner_name: string
+          status: Database["public"]["Enums"]["franchise_status_enum"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          commission_rate?: number | null
+          contact_email: string
+          contact_phone?: string | null
+          contract_end?: string | null
+          contract_start: string
+          created_at?: string | null
+          id?: string
+          name: string
+          owner_name: string
+          status?: Database["public"]["Enums"]["franchise_status_enum"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          commission_rate?: number | null
+          contact_email?: string
+          contact_phone?: string | null
+          contract_end?: string | null
+          contract_start?: string
+          created_at?: string | null
+          id?: string
+          name?: string
+          owner_name?: string
+          status?: Database["public"]["Enums"]["franchise_status_enum"] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      locations: {
+        Row: {
+          address: string | null
+          capacity: number | null
+          created_at: string | null
+          franchise_id: string
+          id: string
+          name: string
+          operating_hours: Json | null
+          timezone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          capacity?: number | null
+          created_at?: string | null
+          franchise_id: string
+          id?: string
+          name: string
+          operating_hours?: Json | null
+          timezone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          capacity?: number | null
+          created_at?: string | null
+          franchise_id?: string
+          id?: string
+          name?: string
+          operating_hours?: Json | null
+          timezone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locations_franchise_id_fkey"
+            columns: ["franchise_id"]
+            isOneToOne: false
+            referencedRelation: "franchises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      membership_plans: {
+        Row: {
+          created_at: string | null
+          id: string
+          included_minutes: number | null
+          membership_type: Database["public"]["Enums"]["membership_type_enum"]
+          name: string
+          price_cents_monthly: number
+          stripe_price_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          included_minutes?: number | null
+          membership_type: Database["public"]["Enums"]["membership_type_enum"]
+          name: string
+          price_cents_monthly: number
+          stripe_price_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          included_minutes?: number | null
+          membership_type?: Database["public"]["Enums"]["membership_type_enum"]
+          name?: string
+          price_cents_monthly?: number
+          stripe_price_id?: string | null
           updated_at?: string | null
         }
         Relationships: []
       }
       payments: {
         Row: {
-          amount: number
+          amount_cents: number
+          commission_cents: number | null
           created_at: string | null
           currency: string | null
+          franchise_id: string | null
           id: string
-          session_duration: number | null
-          session_type: string
-          status: string | null
+          location_id: string | null
+          payment_category: string
+          status: Database["public"]["Enums"]["payment_status_enum"] | null
+          stripe_customer_id: string | null
           stripe_payment_intent_id: string
-          user_id: string | null
+          updated_at: string | null
+          user_id: string
         }
         Insert: {
-          amount: number
+          amount_cents: number
+          commission_cents?: number | null
           created_at?: string | null
           currency?: string | null
+          franchise_id?: string | null
           id?: string
-          session_duration?: number | null
-          session_type: string
-          status?: string | null
+          location_id?: string | null
+          payment_category: string
+          status?: Database["public"]["Enums"]["payment_status_enum"] | null
+          stripe_customer_id?: string | null
           stripe_payment_intent_id: string
-          user_id?: string | null
+          updated_at?: string | null
+          user_id: string
         }
         Update: {
-          amount?: number
+          amount_cents?: number
+          commission_cents?: number | null
           created_at?: string | null
           currency?: string | null
+          franchise_id?: string | null
           id?: string
-          session_duration?: number | null
-          session_type?: string
-          status?: string | null
+          location_id?: string | null
+          payment_category?: string
+          status?: Database["public"]["Enums"]["payment_status_enum"] | null
+          stripe_customer_id?: string | null
           stripe_payment_intent_id?: string
-          user_id?: string | null
+          updated_at?: string | null
+          user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payments_franchise_id_fkey"
+            columns: ["franchise_id"]
+            isOneToOne: false
+            referencedRelation: "franchises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payments_user_id_fkey"
             columns: ["user_id"]
@@ -86,44 +284,134 @@ export type Database = {
           },
         ]
       }
+      profiles: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string | null
+          franchise_id: string | null
+          is_approved: boolean | null
+          membership_type:
+            | Database["public"]["Enums"]["membership_type_enum"]
+            | null
+          name: string | null
+          phone: string | null
+          role: Database["public"]["Enums"]["user_role_enum"]
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          franchise_id?: string | null
+          is_approved?: boolean | null
+          membership_type?:
+            | Database["public"]["Enums"]["membership_type_enum"]
+            | null
+          name?: string | null
+          phone?: string | null
+          role?: Database["public"]["Enums"]["user_role_enum"]
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          franchise_id?: string | null
+          is_approved?: boolean | null
+          membership_type?:
+            | Database["public"]["Enums"]["membership_type_enum"]
+            | null
+          name?: string | null
+          phone?: string | null
+          role?: Database["public"]["Enums"]["user_role_enum"]
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "profiles_franchise_id_fkey"
+            columns: ["franchise_id"]
+            isOneToOne: false
+            referencedRelation: "franchises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sessions: {
         Row: {
-          chair_number: number | null
+          chair_id: string
           created_at: string | null
           duration_minutes: number | null
           end_time: string | null
+          franchise_id: string
           id: string
+          location_id: string
           payment_id: string | null
-          session_type: string
           start_time: string
-          status: string | null
-          user_id: string | null
+          status: Database["public"]["Enums"]["session_status_enum"] | null
+          updated_at: string | null
+          user_id: string
         }
         Insert: {
-          chair_number?: number | null
+          chair_id: string
           created_at?: string | null
           duration_minutes?: number | null
           end_time?: string | null
+          franchise_id: string
           id?: string
+          location_id: string
           payment_id?: string | null
-          session_type: string
           start_time: string
-          status?: string | null
-          user_id?: string | null
+          status?: Database["public"]["Enums"]["session_status_enum"] | null
+          updated_at?: string | null
+          user_id: string
         }
         Update: {
-          chair_number?: number | null
+          chair_id?: string
           created_at?: string | null
           duration_minutes?: number | null
           end_time?: string | null
+          franchise_id?: string
           id?: string
+          location_id?: string
           payment_id?: string | null
-          session_type?: string
           start_time?: string
-          status?: string | null
-          user_id?: string | null
+          status?: Database["public"]["Enums"]["session_status_enum"] | null
+          updated_at?: string | null
+          user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "sessions_chair_id_fkey"
+            columns: ["chair_id"]
+            isOneToOne: false
+            referencedRelation: "chairs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_franchise_id_fkey"
+            columns: ["franchise_id"]
+            isOneToOne: false
+            referencedRelation: "franchises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sessions_payment_id_fkey"
             columns: ["payment_id"]
@@ -140,42 +428,144 @@ export type Database = {
           },
         ]
       }
-      profiles: {
+      staff_assignments: {
         Row: {
-          user_id: string
-          name: string | null
-          phone: string | null
-          membership_type: string | null
+          assigned_at: string | null
           created_at: string | null
-          updated_at: string | null
+          id: string
+          is_manager: boolean | null
+          location_id: string
+          staff_user_id: string
         }
         Insert: {
-          user_id: string
-          name?: string | null
-          phone?: string | null
-          membership_type?: string | null
+          assigned_at?: string | null
           created_at?: string | null
-          updated_at?: string | null
+          id?: string
+          is_manager?: boolean | null
+          location_id: string
+          staff_user_id: string
         }
         Update: {
-          user_id?: string
-          name?: string | null
-          phone?: string | null
-          membership_type?: string | null
+          assigned_at?: string | null
           created_at?: string | null
-          updated_at?: string | null
+          id?: string
+          is_manager?: boolean | null
+          location_id?: string
+          staff_user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "staff_assignments_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_assignments_staff_user_id_fkey"
+            columns: ["staff_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean | null
+          created_at: string | null
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          membership_plan_id: string
+          status: Database["public"]["Enums"]["subscription_status_enum"] | null
+          stripe_subscription_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          cancel_at_period_end?: boolean | null
+          created_at?: string | null
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          membership_plan_id: string
+          status?:
+            | Database["public"]["Enums"]["subscription_status_enum"]
+            | null
+          stripe_subscription_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean | null
+          created_at?: string | null
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          membership_plan_id?: string
+          status?:
+            | Database["public"]["Enums"]["subscription_status_enum"]
+            | null
+          stripe_subscription_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_membership_plan_id_fkey"
+            columns: ["membership_plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["user_role_enum"]
+      }
+      get_my_franchise_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_my_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["user_role_enum"]
+      }
     }
     Enums: {
-      [_ in never]: never
+      chair_status_enum: "available" | "occupied" | "maintenance" | "offline"
+      chair_type_enum: "massage_chair" | "oxygen_capsule"
+      door_event_enum: "entry" | "exit" | "denied"
+      franchise_status_enum: "active" | "inactive" | "suspended" | "terminated"
+      membership_type_enum: "basic" | "premium" | "vip"
+      payment_status_enum:
+        | "pending"
+        | "requires_action"
+        | "completed"
+        | "failed"
+        | "refunded"
+      session_status_enum:
+        | "active"
+        | "completed"
+        | "cancelled"
+        | "expired"
+        | "error"
+      subscription_status_enum: "active" | "inactive" | "cancelled"
+      user_role_enum: "master_admin" | "franchisee" | "staff" | "customer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -290,6 +680,28 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      chair_status_enum: ["available", "occupied", "maintenance", "offline"],
+      chair_type_enum: ["massage_chair", "oxygen_capsule"],
+      door_event_enum: ["entry", "exit", "denied"],
+      franchise_status_enum: ["active", "inactive", "suspended", "terminated"],
+      membership_type_enum: ["basic", "premium", "vip"],
+      payment_status_enum: [
+        "pending",
+        "requires_action",
+        "completed",
+        "failed",
+        "refunded",
+      ],
+      session_status_enum: [
+        "active",
+        "completed",
+        "cancelled",
+        "expired",
+        "error",
+      ],
+      subscription_status_enum: ["active", "inactive", "cancelled"],
+      user_role_enum: ["master_admin", "franchisee", "staff", "customer"],
+    },
   },
 } as const

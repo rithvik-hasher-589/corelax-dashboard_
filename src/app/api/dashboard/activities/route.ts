@@ -1,0 +1,122 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createAdminClient } from '@/lib/supabaseAdmin'
+
+export interface RecentActivity {
+  id: string
+  type: 'user_registration' | 'payment' | 'session_start' | 'session_end' | 'chair_maintenance'
+  description: string
+  timestamp: string
+  metadata?: Record<string, any>
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const searchParams = request.nextUrl.searchParams
+    const franchiseId = searchParams.get('franchiseId') || undefined
+    const locationId = searchParams.get('locationId') || undefined
+    const limit = parseInt(searchParams.get('limit') || '10')
+
+    console.log('Fetching activities for:', { franchiseId, locationId, limit })
+
+    const supabase = createAdminClient
+    const activities: RecentActivity[] = []
+
+    // Get recent user registrations
+    let userQuery = supabase
+      .from('profiles')
+      .select('user_id, name, created_at')
+      .eq('role', 'customer')
+      .order('created_at', { ascending: false })
+      .limit(3)
+
+    if (franchiseId) {
+      userQuery = userQuery.eq('franchise_id', franchiseId)
+    }
+
+    // Get recent payments
+    let paymentQuery = supabase
+      .from('payments')
+      .select('id, amount_cents, created_at, profiles!inner(name)')
+      .eq('status', 'completed')
+      .order('created_at', { ascending: false })
+      .limit(3)
+
+    if (franchiseId) {
+      paymentQuery = paymentQuery.eq('franchise_id', franchiseId)
+    }
+    if (locationId) {
+      paymentQuery = paymentQuery.eq('location_id', locationId)
+    }
+
+    // Get recent sessions
+    let sessionQuery = supabase
+      .from('sessions')
+      .select('id, status, start_time, end_time, profiles!inner(name)')
+      .in('status', ['completed', 'active'])
+      .order('start_time', { ascending: false })
+      .limit(4)
+
+    if (franchiseId) {
+      sessionQuery = sessionQuery.eq('franchise_id', franchiseId)
+    }
+    if (locationId) {
+      sessionQuery = sessionQuery.eq('location_id', locationId)
+    }
+
+    const [userResult, paymentResult, sessionResult] = await Promise.all([
+      userQuery,
+      paymentQuery,
+      sessionQuery
+    ])
+
+    // Process user registrations
+    userResult.data?.forEach((user: any) => {
+      activities.push({
+        id: `user_${user.user_id}`,
+        type: 'user_registration',
+        description: `New user registration: ${user.name || 'Unknown user'}`,
+        timestamp: user.created_at!,
+        metadata: { userId: user.user_id, name: user.name }
+      })
+    })
+
+    // Process payments
+    paymentResult.data?.forEach((payment: any) => {
+      activities.push({
+        id: `payment_${payment.id}`,
+        type: 'payment',
+        description: `Payment received - ¥${Math.round(payment.amount_cents / 100)} from ${payment.profiles?.name || 'Unknown user'}`,
+        timestamp: payment.created_at!,
+        metadata: { paymentId: payment.id, amount: payment.amount_cents }
+      })
+    })
+
+    // Process sessions
+    sessionResult.data?.forEach((session: any) => {
+      const isActive = session.status === 'active'
+      activities.push({
+        id: `session_${session.id}`,
+        type: isActive ? 'session_start' : 'session_end',
+        description: isActive 
+          ? `Session started by ${session.profiles?.name || 'Unknown user'}`
+          : `Session completed by ${session.profiles?.name || 'Unknown user'}`,
+        timestamp: isActive ? session.start_time : (session.end_time || session.start_time),
+        metadata: { sessionId: session.id, status: session.status }
+      })
+    })
+
+    // Sort by timestamp and limit
+    const sortedActivities = activities
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, limit)
+
+    console.log('Activities result:', sortedActivities)
+    return NextResponse.json(sortedActivities)
+  } catch (error) {
+    console.error('Recent activities error:', error)
+    return NextResponse.json({ 
+      error: 'Internal server error',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    }, { status: 500 })
+  }
+}

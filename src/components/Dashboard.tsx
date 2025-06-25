@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Users, CreditCard, Settings } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import Sidebar from './Sidebar'
@@ -13,128 +13,84 @@ import LocationManagement from './LocationManagement'
 import MembershipPlanManagement from './MembershipPlanManagement'
 import SettingsManagement from './SettingsManagement'
 import FranchiseManagement from './FranchiseManagement'
+import DashboardStats from './dashboard/DashboardStats'
+import RecentActivities from './dashboard/RecentActivities'
+import TimePeriodSelector from './dashboard/TimePeriodSelector'
 import { TabType } from './SidebarItems'
 import { useAuth } from './AuthWrapper'
+import { dashboardAnalytics, DashboardStats as StatsType, RecentActivity, TimePeriod } from '@/lib/dashboard-analytics-client'
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [timePeriod, setTimePeriod] = useState<TimePeriod>('monthly')
+  const [stats, setStats] = useState<StatsType | null>(null)
+  const [activities, setActivities] = useState<RecentActivity[]>([])
+  const [loading, setLoading] = useState(true)
   const { profile } = useAuth()
+
+  // Get franchise/location context based on user role
+  const getFranchiseContext = () => {
+    if (profile?.role === 'master_admin') {
+      return { franchiseId: undefined, locationId: undefined }
+    }
+    return { 
+      franchiseId: profile?.franchise_id || undefined,
+      locationId: undefined // TODO: Add location selection for staff
+    }
+  }
+
+  const loadDashboardData = async () => {
+    try {
+      setLoading(true)
+      const { franchiseId, locationId } = getFranchiseContext()
+      
+      const [statsData, activitiesData] = await Promise.all([
+        dashboardAnalytics.getDashboardStats(franchiseId, locationId, timePeriod),
+        dashboardAnalytics.getRecentActivities(franchiseId, locationId, 10)
+      ])
+      
+      setStats(statsData)
+      setActivities(activitiesData)
+    } catch (error) {
+      console.error('Failed to load dashboard data:', error)
+      setStats(null)
+      setActivities([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (profile && activeTab === 'overview') {
+      loadDashboardData()
+    }
+  }, [profile, timePeriod, activeTab])
 
   const renderContent = () => {
     switch (activeTab) {
       case 'overview':
         return (
           <div className="space-y-6">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Dashboard Overview</h1>
-              <p className="text-gray-600 mt-2">
-                Welcome {profile?.name || 'User'} - {profile?.role === 'master_admin' ? 'Master Admin' : 
-                  profile?.role === 'franchisee' ? 'Franchisee' : 
-                  profile?.role === 'staff' ? 'Staff Member' : 'User'}
-              </p>
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">Dashboard Overview</h1>
+                <p className="text-gray-600 mt-2">
+                  Welcome {profile?.name || 'User'} - {profile?.role === 'master_admin' ? 'Master Admin' : 
+                    profile?.role === 'franchisee' ? 'Franchisee' : 
+                    profile?.role === 'staff' ? 'Staff Member' : 'User'}
+                </p>
+              </div>
+              <TimePeriodSelector 
+                selectedPeriod={timePeriod} 
+                onPeriodChange={setTimePeriod} 
+              />
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card className="hover:shadow-lg transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-700">Total Users</CardTitle>
-                  <div className="p-2 bg-blue-100 rounded-lg">
-                    <Users className="h-4 w-4 text-blue-600" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-gray-900">1,234</div>
-                  <p className="text-xs text-green-600 flex items-center mt-1">
-                    <span className="mr-1">↗</span>+12% from last month
-                  </p>
-                </CardContent>
-              </Card>
-              
-              <Card className="hover:shadow-lg transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-700">Monthly Revenue</CardTitle>
-                  <div className="p-2 bg-green-100 rounded-lg">
-                    <CreditCard className="h-4 w-4 text-green-600" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-gray-900">¥45,230</div>
-                  <p className="text-xs text-green-600 flex items-center mt-1">
-                    <span className="mr-1">↗</span>+8% from last month
-                  </p>
-                </CardContent>
-              </Card>
-              
-              <Card className="hover:shadow-lg transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-700">Sessions Today</CardTitle>
-                  <div className="p-2 bg-purple-100 rounded-lg">
-                    <Users className="h-4 w-4 text-purple-600" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-gray-900">89</div>
-                  <p className="text-xs text-green-600 flex items-center mt-1">
-                    <span className="mr-1">↗</span>+15% from yesterday
-                  </p>
-                </CardContent>
-              </Card>
-              
-              <Card className="hover:shadow-lg transition-shadow">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-700">Chair Utilization</CardTitle>
-                  <div className="p-2 bg-orange-100 rounded-lg">
-                    <Settings className="h-4 w-4 text-orange-600" />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-gray-900">12/15</div>
-                  <p className="text-xs text-yellow-600 flex items-center mt-1">
-                    <span className="mr-1">●</span>80% utilization
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
+            <DashboardStats stats={stats} loading={loading} selectedPeriod={timePeriod} />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg font-semibold">Recent Activity</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">New user registration</p>
-                        <p className="text-xs text-gray-500">2 minutes ago</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">Payment received - ¥500</p>
-                        <p className="text-xs text-gray-500">5 minutes ago</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                      <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">Chair maintenance scheduled</p>
-                        <p className="text-xs text-gray-500">10 minutes ago</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                      <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">Session completed</p>
-                        <p className="text-xs text-gray-500">15 minutes ago</p>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <RecentActivities activities={activities} loading={loading} />
 
               <Card>
                 <CardHeader>
