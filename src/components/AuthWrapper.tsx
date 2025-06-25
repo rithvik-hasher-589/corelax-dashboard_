@@ -111,9 +111,14 @@ export default function AuthWrapper({
         setProfile(null);
         router.push("/login");
         setLoading(false);
-      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        // Re-initialize on sign in or token refresh
+      } else if (event === 'SIGNED_IN') {
+        // Only re-initialize on sign in, not token refresh
         initializeAuth();
+      } else if (event === 'TOKEN_REFRESHED' && session) {
+        // For token refresh, just update the user without full re-initialization
+        if (session.user && user?.id === session.user.id) {
+          setUser(session.user);
+        }
       }
     });
 

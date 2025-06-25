@@ -45,6 +45,8 @@ DROP TYPE IF EXISTS public.chair_type_enum CASCADE;
 DROP TYPE IF EXISTS public.chair_status_enum CASCADE;
 DROP TYPE IF EXISTS public.door_event_enum CASCADE;
 DROP TYPE IF EXISTS public.franchise_status_enum CASCADE;
+DROP TYPE IF EXISTS public.owner_type_enum CASCADE;
+DROP TYPE IF EXISTS public.commission_type_enum CASCADE;
 
 
 /********************************************************************/
@@ -61,6 +63,8 @@ CREATE TYPE public.chair_type_enum AS ENUM ('massage_chair', 'oxygen_capsule');
 CREATE TYPE public.chair_status_enum AS ENUM ('available','occupied','maintenance','offline');
 CREATE TYPE public.door_event_enum AS ENUM ('entry','exit','denied');
 CREATE TYPE public.franchise_status_enum AS ENUM ('active', 'inactive', 'suspended', 'terminated');
+CREATE TYPE public.owner_type_enum AS ENUM ('individual', 'business');
+CREATE TYPE public.commission_type_enum AS ENUM ('percentage', 'fixed');
 
 
 /********************************************************************/
@@ -154,21 +158,44 @@ $$ LANGUAGE sql STABLE;
 
 -- FRANCHISES TABLE
 CREATE TABLE public.franchises (
-  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name              TEXT NOT NULL,
-  owner_name        TEXT NOT NULL,
-  contact_email     TEXT UNIQUE NOT NULL,
-  contact_phone     VARCHAR(20),
-  contract_start    DATE NOT NULL,
-  contract_end      DATE,
-  commission_rate   DECIMAL(5,4) DEFAULT 0.1000,
-  status            public.franchise_status_enum DEFAULT 'active',
-  address           TEXT,
-  created_at        TIMESTAMPTZ DEFAULT NOW(),
-  updated_at        TIMESTAMPTZ DEFAULT NOW()
+  id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name                        TEXT NOT NULL,
+  owner_name                  TEXT NOT NULL,
+  owner_type                  public.owner_type_enum NOT NULL DEFAULT 'individual',
+  business_registration_number TEXT,
+  tax_id                      TEXT,
+  contact_email               TEXT UNIQUE NOT NULL,
+  contact_phone               VARCHAR(20),
+  contract_start              DATE NOT NULL,
+  contract_end                DATE,
+  commission_type             public.commission_type_enum NOT NULL DEFAULT 'percentage',
+  commission_rate             DECIMAL(5,4) DEFAULT 0.1000,
+  commission_fixed_amount     INTEGER, -- amount in cents
+  status                      public.franchise_status_enum NOT NULL DEFAULT 'active',
+  address                     TEXT,
+  created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  
+  -- Constraints for commission system
+  CONSTRAINT commission_consistency CHECK (
+    (commission_type = 'percentage' AND commission_rate IS NOT NULL AND commission_fixed_amount IS NULL) OR
+    (commission_type = 'fixed' AND commission_fixed_amount IS NOT NULL AND commission_rate IS NULL)
+  ),
+  
+  -- Constraint for business entity fields
+  CONSTRAINT business_entity_consistency CHECK (
+    (owner_type = 'individual') OR
+    (owner_type = 'business' AND business_registration_number IS NOT NULL)
+  )
 );
 CREATE TRIGGER trg_franchises_u BEFORE UPDATE ON public.franchises
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- Create indexes for franchise enhancements
+CREATE INDEX idx_franchises_business_registration ON public.franchises(business_registration_number) 
+  WHERE business_registration_number IS NOT NULL;
+CREATE INDEX idx_franchises_tax_id ON public.franchises(tax_id) 
+  WHERE tax_id IS NOT NULL;
 
 -- LOCATIONS TABLE
 CREATE TABLE public.locations (

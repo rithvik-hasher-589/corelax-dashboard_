@@ -95,7 +95,10 @@ export type Database = {
       franchises: {
         Row: {
           address: string | null
+          business_registration_number: string | null
+          commission_fixed_amount: number | null
           commission_rate: number | null
+          commission_type: Database["public"]["Enums"]["commission_type_enum"]
           contact_email: string
           contact_phone: string | null
           contract_end: string | null
@@ -104,12 +107,17 @@ export type Database = {
           id: string
           name: string
           owner_name: string
+          owner_type: Database["public"]["Enums"]["owner_type_enum"]
           status: Database["public"]["Enums"]["franchise_status_enum"] | null
+          tax_id: string | null
           updated_at: string | null
         }
         Insert: {
           address?: string | null
+          business_registration_number?: string | null
+          commission_fixed_amount?: number | null
           commission_rate?: number | null
+          commission_type?: Database["public"]["Enums"]["commission_type_enum"]
           contact_email: string
           contact_phone?: string | null
           contract_end?: string | null
@@ -118,12 +126,17 @@ export type Database = {
           id?: string
           name: string
           owner_name: string
+          owner_type?: Database["public"]["Enums"]["owner_type_enum"]
           status?: Database["public"]["Enums"]["franchise_status_enum"] | null
+          tax_id?: string | null
           updated_at?: string | null
         }
         Update: {
           address?: string | null
+          business_registration_number?: string | null
+          commission_fixed_amount?: number | null
           commission_rate?: number | null
+          commission_type?: Database["public"]["Enums"]["commission_type_enum"]
           contact_email?: string
           contact_phone?: string | null
           contract_end?: string | null
@@ -132,7 +145,9 @@ export type Database = {
           id?: string
           name?: string
           owner_name?: string
+          owner_type?: Database["public"]["Enums"]["owner_type_enum"]
           status?: Database["public"]["Enums"]["franchise_status_enum"] | null
+          tax_id?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -549,9 +564,11 @@ export type Database = {
     Enums: {
       chair_status_enum: "available" | "occupied" | "maintenance" | "offline"
       chair_type_enum: "massage_chair" | "oxygen_capsule"
+      commission_type_enum: "percentage" | "fixed"
       door_event_enum: "entry" | "exit" | "denied"
       franchise_status_enum: "active" | "inactive" | "suspended" | "terminated"
       membership_type_enum: "basic" | "premium" | "vip"
+      owner_type_enum: "individual" | "business"
       payment_status_enum:
         | "pending"
         | "requires_action"
@@ -683,9 +700,11 @@ export const Constants = {
     Enums: {
       chair_status_enum: ["available", "occupied", "maintenance", "offline"],
       chair_type_enum: ["massage_chair", "oxygen_capsule"],
+      commission_type_enum: ["percentage", "fixed"],
       door_event_enum: ["entry", "exit", "denied"],
       franchise_status_enum: ["active", "inactive", "suspended", "terminated"],
       membership_type_enum: ["basic", "premium", "vip"],
+      owner_type_enum: ["individual", "business"],
       payment_status_enum: [
         "pending",
         "requires_action",
