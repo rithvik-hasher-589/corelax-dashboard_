@@ -14,6 +14,60 @@ export async function getUsers(): Promise<User[]> {
   return (data as unknown as User[]) || []
 }
 
+// Get users filtered by current user's role and permissions
+export async function getUsersForCurrentUser(): Promise<User[]> {
+  // Get current user's profile first
+  const { data: currentUserData, error: currentUserError } = await supabase.auth.getUser()
+  
+  if (currentUserError || !currentUserData.user) {
+    throw new Error('Not authenticated')
+  }
+
+  const { data: currentProfile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role, franchise_id')
+    .eq('user_id', currentUserData.user.id)
+    .single()
+
+  if (profileError) {
+    throw new Error('Failed to get user profile')
+  }
+
+  let query = supabase.from('profiles').select('*').order('created_at', { ascending: false })
+
+  // Apply role-based filtering
+  if (currentProfile.role === 'master_admin') {
+    // Master admins can see all customers
+    query = query.eq('role', 'customer')
+  } else if (currentProfile.role === 'franchisee') {
+    // Franchisees can only see customers who have visited their franchise locations
+    query = query
+      .eq('role', 'customer')
+      .in('user_id', 
+        supabase
+          .from('sessions')
+          .select('user_id')
+          .in('location_id', 
+            supabase
+              .from('locations')
+              .select('id')
+              .eq('franchise_id', currentProfile.franchise_id)
+          )
+      )
+  } else {
+    // Staff and customers can't access user management
+    return []
+  }
+
+  const { data, error } = await query
+
+  if (error) {
+    throw new Error(error.message)
+  }
+
+  return (data as unknown as User[]) || []
+}
+
 export async function getUserById(id: string): Promise<User | null> {
   const { data, error } = await supabase
     .from('profiles')
@@ -66,4 +120,212 @@ export async function deleteUser(id: string): Promise<void> {
   if (error) {
     throw new Error(error.message)
   }
+}
+
+export interface UserSession {
+  id: string
+  location_name: string
+  franchise_name: string
+  chair_type: string
+  duration: number
+  amount_paid: number
+  created_at: string
+}
+
+export interface UserLocation {
+  location_id: string
+  location_name: string
+  franchise_name: string
+  visit_count: number
+  last_visit: string
+  total_spent: number
+}
+
+export async function getUserSessions(userId: string): Promise<UserSession[]> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .select(`
+      id,
+      duration,
+      created_at,
+      payments (
+        amount
+      ),
+      chairs (
+        chair_type
+      ),
+      locations (
+        name,
+        franchises (
+          name
+        )
+      )
+    `)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    throw new Error(error.message)
+  }
+
+  // Transform the data to match UserSession interface
+  return (data || []).map((session: any) => ({
+    id: session.id,
+    location_name: session.locations?.name || 'Unknown Location',
+    franchise_name: session.locations?.franchises?.name || 'Unknown Franchise',
+    chair_type: session.chairs?.chair_type || 'unknown',
+    duration: session.duration || 0,
+    amount_paid: session.payments?.[0]?.amount || 0,
+    created_at: session.created_at
+  }))
+}
+
+export async function getUserLocations(userId: string): Promise<UserLocation[]> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .select(`
+      locations (
+        id,
+        name,
+        franchises (
+          name
+        )
+      ),
+      payments (
+        amount
+      ),
+      created_at
+    `)
+    .eq('user_id', userId)
+
+  if (error) {
+    throw new Error(error.message)
+  }
+
+  // Group by location and calculate statistics
+  const locationStats = new Map<string, UserLocation>()
+  
+  ;(data || []).forEach((session: any) => {
+    const locationId = session.locations?.id
+    const locationName = session.locations?.name || 'Unknown Location'
+    const franchiseName = session.locations?.franchises?.name || 'Unknown Franchise'
+    const amount = session.payments?.[0]?.amount || 0
+    const visitDate = session.created_at
+
+    if (locationId) {
+      if (locationStats.has(locationId)) {
+        const existing = locationStats.get(locationId)!
+        existing.visit_count += 1
+        existing.total_spent += amount
+        if (new Date(visitDate) > new Date(existing.last_visit)) {
+          existing.last_visit = visitDate
+        }
+      } else {
+        locationStats.set(locationId, {
+          location_id: locationId,
+          location_name: locationName,
+          franchise_name: franchiseName,
+          visit_count: 1,
+          last_visit: visitDate,
+          total_spent: amount
+        })
+      }
+    }
+  })
+
+  return Array.from(locationStats.values())
+}
+
+export async function exportAllUsersCSV(): Promise<string> {
+  // Get current user's role for filtering
+  const { data: currentUserData, error: currentUserError } = await supabase.auth.getUser()
+  
+  if (currentUserError || !currentUserData.user) {
+    throw new Error('Not authenticated')
+  }
+
+  const { data: currentProfile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role, franchise_id')
+    .eq('user_id', currentUserData.user.id)
+    .single()
+
+  if (profileError) {
+    throw new Error('Failed to get user profile')
+  }
+
+  // Build query based on role
+  let sessionsQuery = supabase
+    .from('sessions')
+    .select(`
+      created_at,
+      duration,
+      profiles!inner (
+        user_id,
+        name,
+        phone,
+        membership_type,
+        role
+      ),
+      locations!inner (
+        name,
+        franchises!inner (
+          name
+        )
+      ),
+      chairs (
+        chair_type
+      ),
+      payments (
+        amount
+      )
+    `)
+    .eq('profiles.role', 'customer')
+    .order('created_at', { ascending: false })
+
+  // Apply role-based filtering
+  if (currentProfile.role === 'franchisee') {
+    // Franchisees can only export data from their franchise
+    sessionsQuery = sessionsQuery.eq('locations.franchise_id', currentProfile.franchise_id)
+  } else if (currentProfile.role !== 'master_admin') {
+    // Staff and customers cannot export data
+    throw new Error('Insufficient permissions to export data')
+  }
+
+  const { data: sessions, error } = await sessionsQuery
+
+  if (error) {
+    throw new Error(error.message)
+  }
+
+  // Generate CSV content
+  const headers = [
+    'Date',
+    'Customer Name',
+    'Phone',
+    'Membership Type',
+    'Location',
+    'Franchise',
+    'Equipment Type',
+    'Duration (minutes)',
+    'Amount Paid (¥)'
+  ]
+
+  const rows = (sessions || []).map((session: any) => [
+    new Date(session.created_at).toLocaleDateString(),
+    session.profiles?.name || 'Unknown',
+    session.profiles?.phone || 'N/A',
+    session.profiles?.membership_type || 'basic',
+    session.locations?.name || 'Unknown Location',
+    session.locations?.franchises?.name || 'Unknown Franchise',
+    session.chairs?.chair_type?.replace('_', ' ') || 'Unknown',
+    session.duration?.toString() || '0',
+    session.payments?.[0]?.amount?.toString() || '0'
+  ])
+
+  const csvContent = [headers, ...rows]
+    .map(row => row.map(cell => `"${cell}"`).join(','))
+    .join('\n')
+
+  return csvContent
 }

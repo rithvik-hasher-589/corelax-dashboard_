@@ -2,18 +2,25 @@
 
 import { useState, useEffect } from 'react'
 import { User } from '@/types'
-import { getUsers, deleteUser } from '@/lib/users'
+import { getUsersForCurrentUser, exportAllUsersCSV } from '@/lib/users'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Search, Plus, Edit, Trash2 } from 'lucide-react'
+import { Search, Plus, Eye, Download } from 'lucide-react'
+import { useToast } from '@/hooks/use-toast'
+import UserDetailsModal from '@/components/user/UserDetailsModal'
+import AuthWrapper from '@/components/AuthWrapper'
 
-export default function UserManagement() {
+function UserManagementContent() {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
+  const [selectedUser, setSelectedUser] = useState<User | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
+  const { toast } = useToast()
 
   useEffect(() => {
     loadUsers()
@@ -21,7 +28,7 @@ export default function UserManagement() {
 
   const loadUsers = async () => {
     try {
-      const data = await getUsers()
+      const data = await getUsersForCurrentUser()
       setUsers(data)
     } catch (error) {
       console.error('Error loading users:', error)
@@ -30,20 +37,50 @@ export default function UserManagement() {
     }
   }
 
-  const handleDeleteUser = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this user?')) return
-    
+  const handleViewUser = (user: User) => {
+    setSelectedUser(user)
+    setIsModalOpen(true)
+  }
+
+  const handleModalSuccess = () => {
+    loadUsers() // Reload users after update/delete
+  }
+
+  const handleExportAllCSV = async () => {
+    setIsExporting(true)
     try {
-      await deleteUser(id)
-      setUsers(users.filter(user => user.id !== id))
+      const csvContent = await exportAllUsersCSV()
+      
+      // Create and download file
+      const blob = new Blob([csvContent], { type: 'text/csv' })
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `all_users_usage_report_${new Date().toISOString().split('T')[0]}.csv`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      window.URL.revokeObjectURL(url)
+
+      toast({
+        title: 'Export Complete',
+        description: 'All users usage report has been downloaded successfully.',
+      })
     } catch (error) {
-      console.error('Error deleting user:', error)
+      console.error('Error exporting CSV:', error)
+      toast({
+        title: 'Export Failed',
+        description: 'Failed to export user data. Please try again.',
+        variant: 'destructive',
+      })
+    } finally {
+      setIsExporting(false)
     }
   }
 
   const filteredUsers = users.filter(user =>
     user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchTerm.toLowerCase())
+    (user.phone && user.phone.toLowerCase().includes(searchTerm.toLowerCase()))
   )
 
   const getMembershipBadgeVariant = (type: string | null) => {
@@ -55,14 +92,6 @@ export default function UserManagement() {
     }
   }
 
-  const getStatusBadgeVariant = (status: string | null) => {
-    switch (status) {
-      case 'active': return 'default'
-      case 'inactive': return 'secondary'
-      case 'cancelled': return 'destructive'
-      default: return 'outline'
-    }
-  }
 
   if (loading) {
     return <div className="flex justify-center p-8">Loading users...</div>
@@ -72,16 +101,26 @@ export default function UserManagement() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
-          User Management
-          <Button className="bg-blue-600 text-white hover:bg-blue-700">
-            <Plus className="w-4 h-4 mr-2" />
-            Add User
-          </Button>
+          Customer Management
+          <div className="flex space-x-2">
+            <Button 
+              variant="outline"
+              onClick={handleExportAllCSV}
+              disabled={isExporting}
+            >
+              <Download className="w-4 h-4 mr-2" />
+              {isExporting ? 'Exporting...' : 'Export All CSV'}
+            </Button>
+            <Button className="bg-blue-600 text-white hover:bg-blue-700">
+              <Plus className="w-4 h-4 mr-2" />
+              Add User
+            </Button>
+          </div>
         </CardTitle>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <Input
-            placeholder="Search users..."
+            placeholder="Search customers by name or phone..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
@@ -93,54 +132,61 @@ export default function UserManagement() {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
+              <TableHead>Phone</TableHead>
               <TableHead>Membership</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Sessions</TableHead>
-              <TableHead>Total Spent</TableHead>
-              <TableHead>Last Visit</TableHead>
+              <TableHead>Created</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredUsers.map((user) => (
-              <TableRow key={user.id}>
+              <TableRow key={user.user_id}>
                 <TableCell className="font-medium">{user.name}</TableCell>
-                <TableCell>{user.email}</TableCell>
+                <TableCell>{user.phone || 'Not provided'}</TableCell>
                 <TableCell>
                   <Badge variant={getMembershipBadgeVariant(user.membership_type)}>
-                    {user.membership_type || 'none'}
+                    {user.membership_type || 'basic'}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={getStatusBadgeVariant(user.subscription_status)}>
-                    {user.subscription_status || 'unknown'}
+                  <Badge variant={user.is_approved ? 'default' : 'destructive'}>
+                    {user.is_approved ? 'Approved' : 'Pending'}
                   </Badge>
                 </TableCell>
-                <TableCell>{user.total_sessions || 0}</TableCell>
-                <TableCell>${(user.total_spent || 0).toFixed(2)}</TableCell>
                 <TableCell>
-                  {user.last_visit ? new Date(user.last_visit).toLocaleDateString() : 'Never'}
+                  {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'Unknown'}
                 </TableCell>
                 <TableCell>
-                  <div className="flex space-x-2">
-                    <Button variant="outline" size="sm">
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => handleDeleteUser(user.id)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleViewUser(user)}
+                  >
+                    <Eye className="w-4 h-4 mr-2" />
+                    View Details
+                  </Button>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </CardContent>
+      
+      <UserDetailsModal
+        user={selectedUser}
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        onSuccess={handleModalSuccess}
+      />
     </Card>
+  )
+}
+
+export default function UserManagement() {
+  return (
+    <AuthWrapper allowedRoles={['master_admin', 'franchisee']}>
+      <UserManagementContent />
+    </AuthWrapper>
   )
 }
