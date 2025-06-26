@@ -20,6 +20,8 @@ import {
   Users,
   DollarSign,
   AlertCircle,
+  BarChart3,
+  TableIcon,
 } from "lucide-react";
 import {
   FranchiseDetails,
@@ -29,6 +31,7 @@ import {
 import { useAuth } from "@/components/AuthWrapper";
 import AddFranchiseModal from "@/components/franchise/AddFranchiseModal";
 import FranchiseDetailsModal from "@/components/franchise/FranchiseDetailsModal";
+import FranchisePerformanceDashboard from "@/components/FranchisePerformanceDashboard";
 
 export default function FranchiseManagement() {
   const { profile } = useAuth();
@@ -40,6 +43,7 @@ export default function FranchiseManagement() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedFranchise, setSelectedFranchise] = useState<FranchiseDetails | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'analytics'>('list');
 
   useEffect(() => {
     if (profile?.role === "master_admin") {
@@ -154,25 +158,57 @@ export default function FranchiseManagement() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">
-            Franchise Management
-          </h1>
-          <p className="text-gray-600 mt-2">
-            Manage all franchise locations and owners
-          </p>
+        <div className="flex items-center space-x-6">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">
+              Franchise Management
+            </h1>
+            <p className="text-gray-600 mt-2">
+              {viewMode === 'list' ? 'Manage all franchise locations and owners' : 'Analyze franchise performance and trends'}
+            </p>
+          </div>
+          
+          {/* View Mode Toggle */}
+          <div className="flex items-center space-x-1 bg-gray-100 rounded-lg p-1">
+            <Button
+              variant={viewMode === 'list' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('list')}
+              className="h-9 px-4"
+            >
+              <TableIcon className="h-4 w-4 mr-2" />
+              Franchises
+            </Button>
+            <Button
+              variant={viewMode === 'analytics' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('analytics')}
+              className="h-9 px-4"
+            >
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Analytics
+            </Button>
+          </div>
         </div>
-        <Button
-          className="bg-blue-600 hover:bg-blue-700"
-          onClick={() => setShowAddModal(true)}
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Franchise
-        </Button>
+        
+        {viewMode === 'list' && (
+          <Button
+            className="bg-blue-600 hover:bg-blue-700"
+            onClick={() => setShowAddModal(true)}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Franchise
+          </Button>
+        )}
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Content based on view mode */}
+      {viewMode === 'analytics' ? (
+        <FranchisePerformanceDashboard />
+      ) : (
+        <>
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-700">
@@ -339,7 +375,10 @@ export default function FranchiseManagement() {
           </div>
         </CardContent>
       </Card>
+        </>
+      )}
 
+      {/* Modals - Always available regardless of view mode */}
       {/* Add Franchise Modal */}
       <AddFranchiseModal
         open={showAddModal}

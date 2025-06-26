@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { Edit2, Save, X, Plus, Building2, MapPin, Phone, Mail, Calendar, DollarSign } from 'lucide-react'
 import { FranchiseDetails, franchiseAnalyticsClient } from '@/lib/franchise-analytics-client'
 import { useToast } from '@/hooks/use-toast'
+import PerformanceTable from './PerformanceTable'
 
 interface FranchiseDetailsModalProps {
   franchise: FranchiseDetails | null
@@ -34,7 +35,7 @@ export default function FranchiseDetailsModal({
     address: '',
     contact_email: '',
     contact_phone: '',
-    status: 'active'
+    status: 'active' as 'active' | 'inactive' | 'suspended' | 'terminated'
   })
   const { toast } = useToast()
 
@@ -46,7 +47,7 @@ export default function FranchiseDetailsModal({
         address: franchise.address || '',
         contact_email: franchise.contact_email || '',
         contact_phone: franchise.contact_phone || '',
-        status: franchise.status || 'active'
+        status: (franchise.status || 'active') as 'active' | 'inactive' | 'suspended' | 'terminated'
       })
     }
   }, [franchise])
@@ -88,7 +89,7 @@ export default function FranchiseDetailsModal({
         address: franchise.address || '',
         contact_email: franchise.contact_email || '',
         contact_phone: franchise.contact_phone || '',
-        status: franchise.status || 'active'
+        status: (franchise.status || 'active') as 'active' | 'inactive' | 'suspended' | 'terminated'
       })
     }
     setIsEditing(false)
@@ -122,7 +123,7 @@ export default function FranchiseDetailsModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between pr-8">
             <DialogTitle className="text-2xl font-bold">
               {franchise.name}
             </DialogTitle>
@@ -456,6 +457,11 @@ export default function FranchiseDetailsModal({
               </CardContent>
             </Card>
           </div>
+        </div>
+
+        {/* Performance Analytics Section */}
+        <div className="mt-6">
+          <PerformanceTable franchiseId={franchise.id} />
         </div>
       </DialogContent>
     </Dialog>

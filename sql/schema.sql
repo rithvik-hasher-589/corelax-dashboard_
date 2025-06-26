@@ -362,6 +362,40 @@ CREATE TABLE public.door_events (
 );
 CREATE INDEX idx_door_events_loc_time ON public.door_events(location_id, event_time DESC);
 
+-- MONTHLY PERFORMANCE TRACKING TABLE
+CREATE TABLE public.monthly_performance (
+  id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  franchise_id           UUID NOT NULL REFERENCES public.franchises(id) ON DELETE CASCADE,
+  location_id            UUID NOT NULL REFERENCES public.locations(id) ON DELETE CASCADE,
+  year                   INTEGER NOT NULL,
+  month                  INTEGER NOT NULL CHECK (month >= 1 AND month <= 12),
+  
+  -- Revenue metrics
+  total_revenue_cents    INTEGER DEFAULT 0,
+  commission_cents       INTEGER DEFAULT 0,
+  
+  -- Usage metrics
+  total_sessions         INTEGER DEFAULT 0,
+  total_users            INTEGER DEFAULT 0,
+  unique_users           INTEGER DEFAULT 0,
+  total_minutes_used     INTEGER DEFAULT 0,
+  
+  -- Chair utilization
+  available_chair_hours  INTEGER DEFAULT 0,
+  utilized_chair_hours   INTEGER DEFAULT 0,
+  utilization_rate       DECIMAL(5,2) DEFAULT 0.00,
+  
+  -- Timestamps
+  created_at             TIMESTAMPTZ DEFAULT NOW(),
+  updated_at             TIMESTAMPTZ DEFAULT NOW(),
+  
+  UNIQUE(franchise_id, location_id, year, month)
+);
+CREATE TRIGGER trg_monthly_performance_u BEFORE UPDATE ON public.monthly_performance
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+CREATE INDEX idx_monthly_performance_franchise_date ON public.monthly_performance(franchise_id, year DESC, month DESC);
+CREATE INDEX idx_monthly_performance_location_date ON public.monthly_performance(location_id, year DESC, month DESC);
+
 
 /********************************************************************/
 /* PHASE 2.4: ROW LEVEL SECURITY (RLS) POLICIES                     */
@@ -375,6 +409,7 @@ ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chairs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.monthly_performance ENABLE ROW LEVEL SECURITY;
 
 -- Master Admin Policies
 CREATE POLICY "Master admin access" ON public.franchises FOR ALL USING (current_user_role() = 'master_admin');
@@ -441,6 +476,15 @@ CREATE POLICY "Multi-role access for payments" ON public.payments FOR ALL
     (current_user_role() = 'franchisee' AND franchise_id = public.get_my_franchise_id()) OR
     (current_user_role() = 'staff' AND location_id IN (SELECT location_id FROM public.staff_assignments WHERE staff_user_id = auth.uid())) OR
     (user_id = auth.uid())
+  );
+
+CREATE POLICY "Multi-role access for monthly performance" ON public.monthly_performance FOR ALL
+  USING (
+    (current_user_role() = 'master_admin') OR
+    (current_user_role() = 'franchisee' AND franchise_id = public.get_my_franchise_id()) OR
+    (current_user_role() = 'staff' AND location_id IN (
+      SELECT location_id FROM public.staff_assignments WHERE staff_user_id = auth.uid()
+    ))
   );
 
 
