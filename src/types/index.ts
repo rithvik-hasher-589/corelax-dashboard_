@@ -41,6 +41,18 @@ export interface Location {
   updated_at: string
 }
 
+export interface CreateLocationPayload {
+  name: string
+  address?: string | null
+  capacity: number
+  timezone?: string | null
+  maxVisitMinutes?: number
+  franchiseId?: string | null
+  operatingHours?: Record<string, { open: string; close: string }>
+  isActive?: boolean
+  isDev?: boolean
+}
+
 export interface Payment {
   id: string
   user_id: string | null

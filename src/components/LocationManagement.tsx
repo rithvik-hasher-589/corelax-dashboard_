@@ -1,3 +1,5 @@
+
+
 'use client'
 
 import { useState, useEffect } from 'react'
@@ -7,14 +9,18 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Search, Plus, Edit, Trash2, MapPin, Clock, RefreshCw } from 'lucide-react'
+import AddStoreDialog from '@/components/AddStoreDialog'
+import { LocationAdminClient } from '@/lib/location-admin-client'
 
 interface Location {
   id: string
   name: string
-  address?: string
+  address?: string | null
   timezone: string
   created_at: string
   chair_count?: number
+  capacity?: number | null
+  franchise_id?: string | null
 }
 
 interface DoorEvent {
@@ -32,6 +38,8 @@ export default function LocationManagement() {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedLocation, setSelectedLocation] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  const [editingLocation, setEditingLocation] = useState<Location | null>(null)
 
   useEffect(() => {
     loadData()
@@ -39,47 +47,33 @@ export default function LocationManagement() {
 
   const loadData = async () => {
     try {
-      // Mock data for now since these tables don't exist in the current database
-      const mockLocations = [
-        {
-          id: '1',
-          name: 'Downtown Parlor',
-          address: '123 Main Street, Tokyo',
-          timezone: 'Asia/Tokyo',
-          created_at: new Date().toISOString(),
-          chair_count: 4
-        },
-        {
-          id: '2',
-          name: 'Shibuya Branch',
-          address: '456 Shibuya Street, Tokyo',
-          timezone: 'Asia/Tokyo',
-          created_at: new Date().toISOString(),
-          chair_count: 3
-        }
-      ]
-
-      const mockDoorEvents = [
-        {
-          id: '1',
-          user_id: '1',
-          location_id: '1',
-          event_type: 'entry' as const,
-          event_time: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-          profiles: { name: 'John Doe', email: 'john@example.com' }
-        },
-        {
-          id: '2',
-          user_id: '2',
-          location_id: '1',
-          event_type: 'exit' as const,
-          event_time: new Date(Date.now() - 1000 * 60 * 60).toISOString(),
-          profiles: { name: 'Jane Smith', email: 'jane@example.com' }
-        }
-      ]
-
-      setLocations(mockLocations)
-      setDoorEvents(mockDoorEvents)
+      setLoading(true)
+      const res = await fetch('/api/locations')
+      if (res.ok) {
+        const body = await res.json()
+        setLocations(body.locations || [])
+      } else {
+        console.warn('Failed to load locations from API, falling back to mock data')
+        const mockLocations: Location[] = [
+          {
+            id: '1',
+            name: 'Downtown Parlor',
+            address: '123 Main Street, Tokyo',
+            timezone: 'Asia/Tokyo',
+            created_at: new Date().toISOString(),
+            chair_count: 4,
+          },
+          {
+            id: '2',
+            name: 'Shibuya Branch',
+            address: '456 Shibuya Street, Tokyo',
+            timezone: 'Asia/Tokyo',
+            created_at: new Date().toISOString(),
+            chair_count: 3,
+          },
+        ]
+        setLocations(mockLocations)
+      }
     } catch (error) {
       console.error('Error loading data:', error)
     } finally {
@@ -89,36 +83,55 @@ export default function LocationManagement() {
 
   const handleDeleteLocation = async (id: string) => {
     if (!confirm('Are you sure you want to delete this location?')) return
-    
+
     try {
-      // Mock delete for now
-      setLocations(locations.filter(location => location.id !== id))
+      await LocationAdminClient.deleteLocation(id)
+      setLocations(prev => prev.filter(location => location.id !== id))
     } catch (error) {
       console.error('Error deleting location:', error)
+      alert('Failed to delete location')
     }
   }
 
   const getEventBadgeVariant = (eventType: string) => {
     switch (eventType) {
-      case 'entry': return 'default'
-      case 'exit': return 'secondary'
-      case 'denied': return 'destructive'
-      default: return 'outline'
+      case 'entry':
+        return 'default'
+      case 'exit':
+        return 'secondary'
+      case 'denied':
+        return 'destructive'
+      default:
+        return 'outline'
     }
   }
 
-  const filteredLocations = locations.filter(location =>
+  const filteredLocations = locations.filter((location) =>
     location.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     location.address?.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
   const filteredDoorEvents = selectedLocation
-    ? doorEvents.filter(event => event.location_id === selectedLocation)
+    ? doorEvents.filter((event) => event.location_id === selectedLocation)
     : doorEvents
 
   if (loading) {
     return <div className="flex justify-center p-8">Loading locations...</div>
   }
+
+  const dialogInitialValues =
+    editingLocation && {
+      id: editingLocation.id,
+      name: editingLocation.name,
+      address: editingLocation.address ?? '',
+      capacity: editingLocation.capacity ?? 4,
+      timezone: editingLocation.timezone,
+      maxVisitMinutes: 60,
+      franchiseId: editingLocation.franchise_id ?? '',
+      operatingHours: {},
+      isActive: true,
+      isDev: false,
+    }
 
   return (
     <div className="space-y-6">
@@ -132,7 +145,13 @@ export default function LocationManagement() {
             <RefreshCw className="w-4 h-4 mr-2" />
             Refresh
           </Button>
-          <Button className="bg-blue-600 text-white hover:bg-blue-700">
+          <Button
+            onClick={() => {
+              setEditingLocation(null)
+              setOpen(true)
+            }}
+            className="bg-blue-600 text-white hover:bg-blue-700"
+          >
             <Plus className="w-4 h-4 mr-2" />
             Add Location
           </Button>
@@ -157,7 +176,7 @@ export default function LocationManagement() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {locations.reduce((sum, loc) => sum + (loc.chair_count || 0), 0)}
+              {locations.reduce((sum, loc) => sum + (loc.capacity || 0), 0)}
             </div>
           </CardContent>
         </Card>
@@ -204,26 +223,35 @@ export default function LocationManagement() {
                   <TableCell className="font-medium">{location.name}</TableCell>
                   <TableCell>{location.address || 'No address'}</TableCell>
                   <TableCell>{location.timezone}</TableCell>
-                  <TableCell>{location.chair_count || 0}</TableCell>
+                  <TableCell>{location.capacity || 0}</TableCell>
                   <TableCell>
                     {new Date(location.created_at).toLocaleDateString()}
                   </TableCell>
                   <TableCell>
                     <div className="flex space-x-2">
-                      <Button variant="outline" size="sm">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEditingLocation(location)
+                          setOpen(true)
+                        }}
+                      >
                         <Edit className="w-4 h-4" />
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setSelectedLocation(
-                          selectedLocation === location.id ? null : location.id
-                        )}
+                        onClick={() =>
+                          setSelectedLocation(
+                            selectedLocation === location.id ? null : location.id
+                          )
+                        }
                       >
                         <Clock className="w-4 h-4" />
                       </Button>
-                      <Button 
-                        variant="outline" 
+                      <Button
+                        variant="outline"
                         size="sm"
                         onClick={() => handleDeleteLocation(location.id)}
                       >
@@ -287,7 +315,7 @@ export default function LocationManagement() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {locations.find(l => l.id === event.location_id)?.name}
+                      {locations.find((l) => l.id === event.location_id)?.name}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -301,6 +329,26 @@ export default function LocationManagement() {
           </CardContent>
         </Card>
       )}
+
+      {/* Create/Edit Location Dialog */}
+      <AddStoreDialog
+        open={open}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setEditingLocation(null)
+          setOpen(isOpen)
+        }}
+        initialValues={dialogInitialValues ?? undefined}
+        onCreated={() => {
+          setOpen(false)
+          setEditingLocation(null)
+          loadData()
+        }}
+        onUpdated={() => {
+          setOpen(false)
+          setEditingLocation(null)
+          loadData()
+        }}
+      />
     </div>
   )
 }
