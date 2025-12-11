@@ -11,7 +11,7 @@ interface SidebarItemsProps {
   setActiveTab: (tab: TabType) => void
 }
 
-export type TabType = 'overview' | 'franchises' | 'users' | 'payments' | 'chairs' | 'sessions' | 'locations' | 'membership-plans' | 'settings'
+export type TabType = 'overview' | 'franchises' | 'users' | 'payments' | 'chairs' | 'sessions' | 'locations' | 'membership-plans' | 'settings' | 'machines'
 
 const getSidebarItemsForRole = (role: UserRole) => {
   const baseItems = [
@@ -28,6 +28,7 @@ const getSidebarItemsForRole = (role: UserRole) => {
         { name: 'Locations', icon: MapPin, id: 'locations' as TabType },
         { name: 'Sessions', icon: Clock, id: 'sessions' as TabType },
         { name: 'Membership Plans', icon: Crown, id: 'membership-plans' as TabType },
+        { name: 'Machines', icon: Armchair, id: 'machines' as TabType },
         { name: 'Settings', icon: Settings, id: 'settings' as TabType },
       ]
     

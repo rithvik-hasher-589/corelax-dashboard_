@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { User } from '@/types'
-import { getUsersForCurrentUser, exportAllUsersCSV } from '@/lib/users'
+import { getUsersForCurrentUser, exportAllUsersCSV, getUsers } from '@/lib/users'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -28,7 +28,8 @@ function UserManagementContent() {
 
   const loadUsers = async () => {
     try {
-      const data = await getUsersForCurrentUser()
+      const data = await getUsers()
+      console.log('Loaded users:', data)
       setUsers(data)
     } catch (error) {
       console.error('Error loading users:', error)
@@ -78,10 +79,18 @@ function UserManagementContent() {
     }
   }
 
-  const filteredUsers = users.filter(user =>
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (user.phone && user.phone.toLowerCase().includes(searchTerm.toLowerCase()))
-  )
+  // const filteredUsers = users.filter(user =>
+  //   user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  //   (user.phone && user.phone.toLowerCase().includes(searchTerm.toLowerCase()))
+  // )
+const filteredUsers = users.filter((user) => {
+  const search = searchTerm.toLowerCase()
+
+  const name = typeof user.name === 'string' ? user.name.toLowerCase() : ''
+  const phone = typeof user.phone === 'string' ? user.phone.toLowerCase() : ''
+
+  return name.includes(search) || phone.includes(search)
+})
 
   const getMembershipBadgeVariant = (type: string | null) => {
     switch (type) {

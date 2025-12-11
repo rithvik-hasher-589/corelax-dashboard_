@@ -32,85 +32,102 @@ export default function SessionManagement() {
     setupRealtimeSubscription()
   }, [])
 
-  const loadSessions = async () => {
-    try {
-      // Mock sessions data for now
-      const mockSessions = [
-        {
-          id: '1',
-          user_id: '1',
-          chair_id: '1',
-          start_time: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-          end_time: null,
-          duration_minutes: null,
-          status: 'active' as const,
-          profiles: { name: 'John Doe', email: 'john@example.com' },
-          chairs: { chair_number: 1, chair_type: 'massage_chair' }
-        },
-        {
-          id: '2',
-          user_id: '2',
-          chair_id: '2',
-          start_time: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-          end_time: null,
-          duration_minutes: null,
-          status: 'active' as const,
-          profiles: { name: 'Mike Wilson', email: 'mike@example.com' },
-          chairs: { chair_number: 2, chair_type: 'massage_chair' }
-        },
-        {
-          id: '3',
-          user_id: '3',
-          chair_id: '3',
-          start_time: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
-          end_time: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-          duration_minutes: 60,
-          status: 'completed' as const,
-          profiles: { name: 'Jane Smith', email: 'jane@example.com' },
-          chairs: { chair_number: 3, chair_type: 'massage_chair' }
-        },
-        {
-          id: '4',
-          user_id: '4',
-          chair_id: '1',
-          start_time: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-          end_time: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
-          duration_minutes: 30,
-          status: 'completed' as const,
-          profiles: { name: 'Sarah Johnson', email: 'sarah@example.com' },
-          chairs: { chair_number: 1, chair_type: 'massage_chair' }
-        },
-        {
-          id: '5',
-          user_id: '5',
-          chair_id: '4',
-          start_time: new Date(Date.now() - 1000 * 60 * 200).toISOString(),
-          end_time: new Date(Date.now() - 1000 * 60 * 170).toISOString(),
-          duration_minutes: 30,
-          status: 'cancelled' as const,
-          profiles: { name: 'Bob Brown', email: 'bob@example.com' },
-          chairs: { chair_number: 4, chair_type: 'massage_chair' }
-        },
-        {
-          id: '6',
-          user_id: '1',
-          chair_id: '2',
-          start_time: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(),
-          end_time: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
-          duration_minutes: 60,
-          status: 'completed' as const,
-          profiles: { name: 'John Doe', email: 'john@example.com' },
-          chairs: { chair_number: 2, chair_type: 'massage_chair' }
-        }
-      ]
+  //Mock data for demo purposes
+  // const loadSessions = async () => {
+  //   try {
+  //     // Mock sessions data for now
+  //     const mockSessions = [
+  //       {
+  //         id: '1',
+  //         user_id: '1',
+  //         chair_id: '1',
+  //         start_time: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
+  //         end_time: null,
+  //         duration_minutes: null,
+  //         status: 'active' as const,
+  //         profiles: { name: 'John Doe', email: 'john@example.com' },
+  //         chairs: { chair_number: 1, chair_type: 'massage_chair' }
+  //       },
+  //       {
+  //         id: '2',
+  //         user_id: '2',
+  //         chair_id: '2',
+  //         start_time: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
+  //         end_time: null,
+  //         duration_minutes: null,
+  //         status: 'active' as const,
+  //         profiles: { name: 'Mike Wilson', email: 'mike@example.com' },
+  //         chairs: { chair_number: 2, chair_type: 'massage_chair' }
+  //       },
+  //       {
+  //         id: '3',
+  //         user_id: '3',
+  //         chair_id: '3',
+  //         start_time: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
+  //         end_time: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+  //         duration_minutes: 60,
+  //         status: 'completed' as const,
+  //         profiles: { name: 'Jane Smith', email: 'jane@example.com' },
+  //         chairs: { chair_number: 3, chair_type: 'massage_chair' }
+  //       },
+  //       {
+  //         id: '4',
+  //         user_id: '4',
+  //         chair_id: '1',
+  //         start_time: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
+  //         end_time: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
+  //         duration_minutes: 30,
+  //         status: 'completed' as const,
+  //         profiles: { name: 'Sarah Johnson', email: 'sarah@example.com' },
+  //         chairs: { chair_number: 1, chair_type: 'massage_chair' }
+  //       },
+  //       {
+  //         id: '5',
+  //         user_id: '5',
+  //         chair_id: '4',
+  //         start_time: new Date(Date.now() - 1000 * 60 * 200).toISOString(),
+  //         end_time: new Date(Date.now() - 1000 * 60 * 170).toISOString(),
+  //         duration_minutes: 30,
+  //         status: 'cancelled' as const,
+  //         profiles: { name: 'Bob Brown', email: 'bob@example.com' },
+  //         chairs: { chair_number: 4, chair_type: 'massage_chair' }
+  //       },
+  //       {
+  //         id: '6',
+  //         user_id: '1',
+  //         chair_id: '2',
+  //         start_time: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(),
+  //         end_time: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
+  //         duration_minutes: 60,
+  //         status: 'completed' as const,
+  //         profiles: { name: 'John Doe', email: 'john@example.com' },
+  //         chairs: { chair_number: 2, chair_type: 'massage_chair' }
+  //       }
+  //     ]
 
-      setSessions(mockSessions)
-    } catch (error) {
-      console.error('Error loading sessions:', error)
-    } finally {
-      setLoading(false)
+  //     setSessions(mockSessions)
+  //   } catch (error) {
+  //     console.error('Error loading sessions:', error)
+  //   } finally {
+  //     setLoading(false)
+  //   }
+  // }
+const loadSessions = async () => {
+  setLoading(true)
+  try {
+    const res = await fetch('/api/sessions')
+    if (!res.ok) {
+      throw new Error('Failed to fetch sessions')
     }
+
+    const data = await res.json()
+    setSessions(data.sessions)
+  } catch (error) {
+    console.error('Error loading sessions:', error)
+  } finally {
+    setLoading(false)
   }
+}
 
   const setupRealtimeSubscription = () => {
     // Disable realtime for now to avoid errors when tables don't exist
@@ -122,27 +139,50 @@ export default function SessionManagement() {
     }
   }
 
-  const forceEndSession = async (sessionId: string) => {
-    if (!confirm('Are you sure you want to force-end this session?')) return
+  // const forceEndSession = async (sessionId: string) => {
+  //   if (!confirm('Are you sure you want to force-end this session?')) return
 
-    try {
-      // Mock session ending for demo purposes
-      setSessions(prevSessions => 
-        prevSessions.map(session => 
-          session.id === sessionId 
-            ? { 
-                ...session, 
-                end_time: new Date().toISOString(),
-                status: 'completed' as const,
-                duration_minutes: Math.floor(Math.random() * 60) + 15 // Random duration 15-75 mins
-              }
-            : session
-        )
-      )
-    } catch (error) {
-      console.error('Error ending session:', error)
+  //   try {
+  //     // Mock session ending for demo purposes
+  //     setSessions(prevSessions => 
+  //       prevSessions.map(session => 
+  //         session.id === sessionId 
+  //           ? { 
+  //               ...session, 
+  //               end_time: new Date().toISOString(),
+  //               status: 'completed' as const,
+  //               duration_minutes: Math.floor(Math.random() * 60) + 15 // Random duration 15-75 mins
+  //             }
+  //           : session
+  //       )
+  //     )
+  //   } catch (error) {
+  //     console.error('Error ending session:', error)
+  //   }
+  // }
+const forceEndSession = async (sessionId: string) => {
+  if (!confirm('Are you sure you want to force-end this session?')) return
+
+  try {
+    const res = await fetch('/api/sessions', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId }),
+    })
+
+    if (!res.ok) {
+      throw new Error('Failed to end session')
     }
+
+    const { session } = await res.json()
+
+    setSessions(prev =>
+      prev.map(s => (s.id === session.id ? { ...s, ...session } : s)),
+    )
+  } catch (error) {
+    console.error('Error ending session:', error)
   }
+}
 
   const getStatusBadgeVariant = (status: string) => {
     switch (status) {

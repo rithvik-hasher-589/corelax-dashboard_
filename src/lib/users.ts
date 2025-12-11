@@ -15,10 +15,62 @@ export async function getUsers(): Promise<User[]> {
 }
 
 // Get users filtered by current user's role and permissions
+// export async function getUsersForCurrentUser(): Promise<User[]> {
+//   // Get current user's profile first
+//   const { data: currentUserData, error: currentUserError } = await supabase.auth.getUser()
+  
+//   if (currentUserError || !currentUserData.user) {
+//     throw new Error('Not authenticated')
+//   }
+
+//   const { data: currentProfile, error: profileError } = await supabase
+//     .from('profiles')
+//     .select('role, franchise_id')
+//     .eq('user_id', currentUserData.user.id)
+//     .single()
+
+//   if (profileError) {
+//     throw new Error('Failed to get user profile')
+//   }
+
+//   let query = supabase.from('profiles').select('*').order('created_at', { ascending: false })
+
+//   // Apply role-based filtering
+//   if (currentProfile.role === 'master_admin') {
+//     // Master admins can see all customers
+//     query = query.eq('role', 'customer')
+//   } else if (currentProfile.role === 'franchisee') {
+//     // Franchisees can only see customers who have visited their franchise locations
+//     query = query
+//       .eq('role', 'customer')
+//       .in('user_id', 
+//         supabase
+//           .from('sessions')
+//           .select('user_id')
+//           .in('location_id', 
+//             supabase
+//               .from('locations')
+//               .select('id')
+//               .eq('franchise_id', currentProfile.franchise_id)
+//           )
+//       )
+//   } else {
+//     // Staff and customers can't access user management
+//     return []
+//   }
+
+//   const { data, error } = await query
+
+//   if (error) {
+//     throw new Error(error.message)
+//   }
+
+//   return (data as unknown as User[]) || []
+// }
+// ...existing code...
 export async function getUsersForCurrentUser(): Promise<User[]> {
   // Get current user's profile first
   const { data: currentUserData, error: currentUserError } = await supabase.auth.getUser()
-  
   if (currentUserError || !currentUserData.user) {
     throw new Error('Not authenticated')
   }
@@ -33,41 +85,56 @@ export async function getUsersForCurrentUser(): Promise<User[]> {
     throw new Error('Failed to get user profile')
   }
 
-  let query = supabase.from('profiles').select('*').order('created_at', { ascending: false })
-
-  // Apply role-based filtering
+  // Master admin: all customers
   if (currentProfile.role === 'master_admin') {
-    // Master admins can see all customers
-    query = query.eq('role', 'customer')
-  } else if (currentProfile.role === 'franchisee') {
-    // Franchisees can only see customers who have visited their franchise locations
-    query = query
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
       .eq('role', 'customer')
-      .in('user_id', 
-        supabase
-          .from('sessions')
-          .select('user_id')
-          .in('location_id', 
-            supabase
-              .from('locations')
-              .select('id')
-              .eq('franchise_id', currentProfile.franchise_id)
-          )
-      )
-  } else {
-    // Staff and customers can't access user management
-    return []
+      .order('created_at', { ascending: false })
+
+    if (error) throw new Error(error.message)
+    return (data as unknown as User[]) || []
   }
 
-  const { data, error } = await query
+  // Franchisee: find location IDs, then user IDs from sessions, then profiles
+  if (currentProfile.role === 'franchisee') {
+    // 1) get locations for franchise
+    const { data: locations, error: locErr } = await supabase
+      .from('locations')
+      .select('id')
+      .eq('franchise_id', currentProfile.franchise_id)
 
-  if (error) {
-    throw new Error(error.message)
+    if (locErr) throw new Error(locErr.message)
+    const locationIds = (locations || []).map((l: any) => l.id)
+    if (locationIds.length === 0) return []
+
+    // 2) get distinct user_ids from sessions at those locations
+    const { data: sessionUsers, error: sessionErr } = await supabase
+      .from('sessions')
+      .select('user_id', { count: undefined, distinct: true })
+      .in('location_id', locationIds)
+
+    if (sessionErr) throw new Error(sessionErr.message)
+    const userIds = (sessionUsers || []).map((s: any) => s.user_id)
+    if (userIds.length === 0) return []
+
+    // 3) get profiles for those user IDs
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('role', 'customer')
+      .in('user_id', userIds)
+      .order('created_at', { ascending: false })
+
+    if (error) throw new Error(error.message)
+    return (data as unknown as User[]) || []
   }
 
-  return (data as unknown as User[]) || []
+  // Other roles: no access
+  return []
 }
-
+// ...existing code...
 export async function getUserById(id: string): Promise<User | null> {
   const { data, error } = await supabase
     .from('profiles')
