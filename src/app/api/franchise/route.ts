@@ -192,7 +192,7 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
         .eq("status", "completed"),
 
       supabase
-        .from("sessions")
+        .from("machine_sessions")
         .select("id", { count: "exact" })
         .eq("franchise_id", franchiseId),
 

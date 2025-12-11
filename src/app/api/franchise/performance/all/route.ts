@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
 
       // Current month sessions
       const { data: currentSessions } = await supabase
-        .from('sessions')
+        .from('machine_sessions')
         .select('id, user_id')
         .eq('franchise_id', franchise.id)
         .gte('start_time', startOfMonth.toISOString())
