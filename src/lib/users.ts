@@ -101,7 +101,7 @@ export async function getUsersForCurrentUser(): Promise<User[]> {
   if (currentProfile.role === 'franchisee') {
     // 1) get locations for franchise
     const { data: locations, error: locErr } = await supabase
-      .from('locations')
+      .from('locations_test')
       .select('id')
       .eq('franchise_id', currentProfile.franchise_id)
 
