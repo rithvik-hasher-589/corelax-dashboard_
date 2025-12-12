@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 
+
 export async function GET() {
   try {
     const supabase = createAdminClient
@@ -19,6 +20,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Unexpected' }, { status: 500 })
   }
 }
+
 
 export async function POST(req: NextRequest) {
   try {
