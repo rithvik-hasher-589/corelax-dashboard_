@@ -99,6 +99,9 @@ export async function getUsersForCurrentUser(): Promise<User[]> {
 
   // Franchisee: find location IDs, then user IDs from sessions, then profiles
   if (currentProfile.role === 'franchisee') {
+    if (!currentProfile.franchise_id) {
+      return []
+    }
     // 1) get locations for franchise
     const { data: locations, error: locErr } = await supabase
       .from('locations_test')
@@ -110,13 +113,17 @@ export async function getUsersForCurrentUser(): Promise<User[]> {
     if (locationIds.length === 0) return []
 
     // 2) get distinct user_ids from sessions at those locations
-    const { data: sessionUsers, error: sessionErr } = await supabase
+    const { data: sessionUsers, error: sessionErr } = await (supabase as any)
       .from('machine_sessions')
-      .select('user_id', { count: undefined, distinct: true })
+      .select('user_id')
       .in('location_id', locationIds)
 
     if (sessionErr) throw new Error(sessionErr.message)
-    const userIds = (sessionUsers || []).map((s: any) => s.user_id)
+    const userIds: string[] = [
+      ...new Set(
+        ((sessionUsers || []) as Array<{ user_id: string }>).map((s) => s.user_id)
+      ),
+    ]
     if (userIds.length === 0) return []
 
     // 3) get profiles for those user IDs
@@ -152,7 +159,7 @@ export async function getUserById(id: string): Promise<User | null> {
 export async function createUser(userData: Omit<User, 'id' | 'created_at' | 'updated_at'>): Promise<User> {
   const { data, error } = await supabase
     .from('profiles')
-    .insert([userData as unknown])
+    .insert(userData as any)
     .select()
     .single()
 
@@ -164,9 +171,17 @@ export async function createUser(userData: Omit<User, 'id' | 'created_at' | 'upd
 }
 
 export async function updateUser(id: string, userData: Partial<User>): Promise<User> {
+  const { membership_type, ...rest } = userData
+  const updateData: any = { ...rest, updated_at: new Date().toISOString() }
+  
+  // Only include membership_type if it's a valid value
+  if (membership_type && ['basic', 'premium', 'vip'].includes(membership_type)) {
+    updateData.membership_type = membership_type
+  }
+
   const { data, error } = await supabase
     .from('profiles')
-    .update({ ...userData, updated_at: new Date().toISOString() })
+    .update(updateData)
     .eq('user_id', id)
     .select()
     .single()
@@ -353,6 +368,9 @@ export async function exportAllUsersCSV(): Promise<string> {
   // Apply role-based filtering
   if (currentProfile.role === 'franchisee') {
     // Franchisees can only export data from their franchise
+    if (!currentProfile.franchise_id) {
+      throw new Error('Franchisee profile missing franchise_id')
+    }
     sessionsQuery = sessionsQuery.eq('locations.franchise_id', currentProfile.franchise_id)
   } else if (currentProfile.role !== 'master_admin') {
     // Staff and customers cannot export data
