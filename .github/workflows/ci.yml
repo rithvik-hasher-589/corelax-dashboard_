@@ -1,0 +1,61 @@
+name: CI
+
+# Run on push to develop-core and PRs targeting develop
+on:
+  push:
+    branches: [ develop-core ]
+  pull_request:
+    branches: [ develop ]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [18.x]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck / Build
+        # prefer your build script; fallback to tsc if you don't have build
+        run: npm run build --if-present || npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Run tests
+        # if using jest, consider adding --ci --runInBand etc; leave generic for other runners
+        run: npm test --if-present
+
+      - name: Upload test logs (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: |
+            test-results/**/*
+            jest-results.xml
+            node_modules/.pnpm-debug.log
+          # point this to whatever your test runner writes out (adjust as needed)
+
+      - name: Show summary
+        if: failure()
+        run: |
+          echo "Job failed. Check artifacts and logs for details."
