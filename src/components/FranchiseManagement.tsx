@@ -54,31 +54,87 @@ export default function FranchiseManagement() {
     }
   }, [profile]);
 
-  const loadData = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [franchisesData, statsData] = await Promise.all([
-        franchiseAnalyticsClient.getFranchises(),
-        franchiseAnalyticsClient.getFranchiseStats(),
-      ]);
+  // const loadData = async () => {
+  //   setLoading(true);
+  //   setError(null);
+  //   // try {
+  //   //   const [franchisesData, statsData] = await Promise.all([
+  //   //     franchiseAnalyticsClient.getFranchises(),
+  //   //     franchiseAnalyticsClient.getFranchiseStats(),
+  //   //   ]);
 
-      setFranchises(franchisesData);
-      setStats(statsData);
-    } catch (error) {
-      console.error("Error loading franchise data:", error);
-      setError("Failed to load franchise data. Please try again.");
-    } finally {
-      setLoading(false);
+  //   //   setFranchises(franchisesData);
+  //   //   setStats(statsData);
+  //   // } catch (error) {
+  //   //   console.error("Error loading franchise data:", error);
+  //   //   setError("Failed to load franchise data. Please try again.");
+  //   // } finally {
+  //   //   setLoading(false);
+  //   // }
+  //   try{
+  //     const response = await fetch('/api/franchise')
+  //     if (!response.ok) {
+  //       throw new Error('Failed to fetch franchises')
+  //     }
+  //     const franchisesData = await response.json()
+
+  //     const statsResponse = await fetch('/api/franchise/stats')
+  //     if (!statsResponse.ok) {
+  //       throw new Error('Failed to fetch franchise stats')
+  //     }
+  //     const statsData = await statsResponse.json()
+
+  //     setFranchises(franchisesData)
+  //     setStats(statsData)
+  //   } catch (error) {
+  //     console.error("Error loading franchise data:", error);
+  //     setError("Failed to load franchise data. Please try again.");
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+  // const filteredFranchises = franchises.filter(
+  //   (franchise) =>
+  //     franchise.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  //     franchise.owner_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  //     franchise.contact_email.toLowerCase().includes(searchQuery.toLowerCase())
+  // );
+// ...existing code...
+const loadData = async () => {
+  setLoading(true);
+  setError(null);
+  try{
+    const response = await fetch('/api/franchise')
+    if (!response.ok) {
+      throw new Error('Failed to fetch franchises')
     }
-  };
+    const franchisesResponse = await response.json()
 
-  const filteredFranchises = franchises.filter(
-    (franchise) =>
-      franchise.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      franchise.owner_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      franchise.contact_email.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+    const statsResponse = await fetch('/api/franchise/stats')
+    if (!statsResponse.ok) {
+      throw new Error('Failed to fetch franchise stats')
+    }
+    const statsData = await statsResponse.json()
+
+    // Extract the franchises array from the response object
+    setFranchises(franchisesResponse.franchises || [])
+    setStats(statsData)
+  } catch (error) {
+    console.error("Error loading franchise data:", error);
+    setError("Failed to load franchise data. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
+// ...existing code...
+  const filteredFranchises = Array.isArray(franchises)
+  ? franchises.filter((franchise) =>
+      (franchise?.name ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (franchise?.owner_name ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (franchise?.contact_email ?? '').toLowerCase().includes(searchQuery.toLowerCase())
+    )
+  : [];
 
   const getStatusBadge = (status: string | null) => {
     const statusColors = {
@@ -312,13 +368,71 @@ export default function FranchiseManagement() {
               </TableHeader>
               <TableBody>
                 {filteredFranchises.map((franchise) => (
+                  // <TableRow key={franchise.id}>
+                  //   <TableCell>
+                  //     <div>
+                  //       <div className="font-medium">{franchise.name}</div>
+                  //       <div className="text-xs text-gray-400">
+                  //         {franchise.locations.length} location
+                  //         {franchise.locations.length !== 1 ? "s" : ""}
+                  //       </div>
+                  //     </div>
+                  //   </TableCell>
+                  //   <TableCell>{getOwnerTypeDisplay(franchise)}</TableCell>
+                  //   <TableCell>
+                  //     <div>
+                  //       <div className="text-sm">{franchise.contact_email}</div>
+                  //       <div className="text-sm text-gray-500">
+                  //         {franchise.contact_phone}
+                  //       </div>
+                  //     </div>
+                  //   </TableCell>
+                  //   <TableCell>
+                  //     <div>
+                  //       <div className="font-medium">
+                  //         {getCommissionDisplay(franchise)}
+                  //       </div>
+                  //       <div className="text-xs text-gray-500">
+                  //         {franchise.commission_type === "percentage"
+                  //           ? "Commission"
+                  //           : "Monthly Fee"}
+                  //       </div>
+                  //     </div>
+                  //   </TableCell>
+                  //   <TableCell>
+                  //     <div>
+                  //       <div className="font-medium">
+                  //         ¥
+                  //         {(franchise.stats.totalRevenue || 0).toLocaleString()}
+                  //       </div>
+                  //       <div className="text-xs text-gray-500">
+                  //         {franchise.stats.totalUsers || 0} users,{" "}
+                  //         {franchise.stats.totalSessions || 0} sessions
+                  //       </div>
+                  //     </div>
+                  //   </TableCell>
+                  //   <TableCell>{getStatusBadge(franchise.status)}</TableCell>
+                  //   <TableCell>
+                  //     <Button 
+                  //       variant="outline" 
+                  //       size="sm"
+                  //       onClick={() => {
+                  //         setSelectedFranchise(franchise)
+                  //         setShowDetailsModal(true)
+                  //       }}
+                  //     >
+                  //       View Details
+                  //     </Button>
+                  //   </TableCell>
+                  // </TableRow>
+                  // ...existing code...
                   <TableRow key={franchise.id}>
                     <TableCell>
                       <div>
                         <div className="font-medium">{franchise.name}</div>
                         <div className="text-xs text-gray-400">
-                          {franchise.locations.length} location
-                          {franchise.locations.length !== 1 ? "s" : ""}
+                          {franchise.locations?.length || 0} location
+                          {(franchise.locations?.length || 0) !== 1 ? "s" : ""}
                         </div>
                       </div>
                     </TableCell>
@@ -347,11 +461,11 @@ export default function FranchiseManagement() {
                       <div>
                         <div className="font-medium">
                           ¥
-                          {(franchise.stats.totalRevenue || 0).toLocaleString()}
+                          {(franchise.stats?.totalRevenue || 0).toLocaleString()}
                         </div>
                         <div className="text-xs text-gray-500">
-                          {franchise.stats.totalUsers || 0} users,{" "}
-                          {franchise.stats.totalSessions || 0} sessions
+                          {franchise.stats?.totalUsers || 0} users,{" "}
+                          {franchise.stats?.totalSessions || 0} sessions
                         </div>
                       </div>
                     </TableCell>

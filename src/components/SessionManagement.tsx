@@ -327,7 +327,7 @@ const forceEndSession = async (sessionId: string) => {
                     <div>
                       <div className="font-medium">{session.profiles?.name || 'Unknown'}</div>
                       <div className="text-sm text-muted-foreground">
-                        {session.profiles?.email || session.profiles?.phone || 'No contact'}
+                        {session.profiles?.email || 'No contact'}
                       </div>
                     </div>
                   </TableCell>
