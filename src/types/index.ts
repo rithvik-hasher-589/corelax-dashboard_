@@ -35,7 +35,7 @@ export interface Location {
   name: string
   address?: string | null
   timezone: string
-  operating_hours?: any
+  operating_hours?: Record<string, { open: string; close: string }>
   capacity: number
   created_at: string
   updated_at: string

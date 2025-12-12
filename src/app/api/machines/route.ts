@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabaseAdmin'
 export async function GET() {
   try {
     const supabase = createAdminClient
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any)
       .from('machines_test')
       .select('*')
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const insertPayload: Record<string, any> = {
       location_id: body.location_id,
       machine_number: body.machine_number,
@@ -44,6 +46,7 @@ export async function POST(req: NextRequest) {
     if (body.device_id) insertPayload.device_id = body.device_id
 
     const supabase = createAdminClient
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any)
       .from('machines_test')
       .insert(insertPayload)
@@ -53,6 +56,7 @@ export async function POST(req: NextRequest) {
     if (error) {
       console.error('POST /api/machines error', error)
       // Postgres foreign key violation code is 23503
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if ((error as any)?.code === '23503' || /foreign key/i.test(error.message || '')) {
         return NextResponse.json({ error: 'Invalid device_id: referenced device not found or invalid' }, { status: 400 })
       }

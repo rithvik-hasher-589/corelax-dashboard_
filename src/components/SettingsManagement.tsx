@@ -264,7 +264,7 @@ export default function SettingsManagement() {
             <div className="flex-1">
               <div className="font-medium text-gray-900 mb-1">Row Level Security (RLS)</div>
               <div className="text-sm text-gray-600">
-                Controls access to sensitive data based on user roles. RLS policies ensure users can only access data they're authorized to view.
+                Controls access to sensitive data based on user roles. RLS policies ensure users can only access data they&apos;re authorized to view.
               </div>
             </div>
             <div className="flex items-center gap-3 ml-4">

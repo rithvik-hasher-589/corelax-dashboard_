@@ -211,11 +211,12 @@ export default function AddStoreDialog({
   const [franchiseError, setFranchiseError] = useState<string | null>(null)
 
   const form = useForm<CreateLocationPayload>({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(createLocationSchema as any),
     defaultValues,
   })
 
-  const { register, handleSubmit, reset, setValue } = form
+  const { register, handleSubmit, reset } = form
 
   // fetch franchises when component mounts / dialog opens
   useEffect(() => {
@@ -229,6 +230,7 @@ export default function AddStoreDialog({
         const body = await res.json()
         if (!mounted) return
         setFranchises(body.franchises ?? [])
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (err: any) {
         console.error('loadFranchises error', err)
         setFranchiseError(err?.message ?? String(err))
@@ -248,10 +250,12 @@ export default function AddStoreDialog({
     if (initialValues && initialValues.id) {
       reset({
         name: initialValues.name ?? '',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         address: (initialValues.address as any) ?? '',
         capacity: initialValues.capacity ?? 4,
         timezone: initialValues.timezone ?? 'Asia/Tokyo',
         maxVisitMinutes: initialValues.maxVisitMinutes ?? 60,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         franchiseId: (initialValues.franchiseId as any) ?? '',
         operatingHours: initialValues.operatingHours ?? {},
         isActive: initialValues.isActive ?? true,
@@ -277,6 +281,7 @@ export default function AddStoreDialog({
         onCreated?.()
       }
       onOpenChange(false)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       console.error('Save location error', err)
       toast({

@@ -67,6 +67,7 @@ export default function Dashboard() {
     if (profile && activeTab === 'overview') {
       loadDashboardData()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, timePeriod, activeTab])
 
   const renderContent = () => {

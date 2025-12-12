@@ -36,6 +36,7 @@ type PaymentForUI = DBPaymentRow & {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function safeParseJson<T = any>(value: string | null): T | null {
   if (!value) return null
   try {
@@ -62,7 +63,9 @@ export async function GET() {
 
     const payments: PaymentForUI[] =
       (data as DBPaymentRow[]).map((row) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const stripeCustomer = safeParseJson<any>(row.stripe_customer_id)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const meta = safeParseJson<any>(row.metadata)
 
         const name =

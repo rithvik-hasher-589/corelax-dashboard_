@@ -45,8 +45,9 @@ import { createLocationSchema } from '@/lib/validation/location'
 async function getCurrentUserRole(req: NextRequest) {
   try {
     const authHeader = req.headers.get('authorization')
-    let token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null
+    const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let user: any = null
 
     // If a bearer token is provided, resolve the user from it
@@ -92,12 +93,15 @@ async function getCurrentUserRole(req: NextRequest) {
 
       if (profileError) {
         console.warn('getCurrentUserRole: profile lookup error', profileError)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         return { user, role: (user.user_metadata as any)?.role ?? null, franchiseId: null }
       }
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return { user, role: profile?.role ?? (user.user_metadata as any)?.role ?? null, franchiseId: profile?.franchise_id ?? null }
     } catch (e) {
       console.warn('getCurrentUserRole: profile lookup thrown', e)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return { user, role: (user.user_metadata as any)?.role ?? null, franchiseId: null }
     }
   } catch (err) {
@@ -120,7 +124,7 @@ export async function POST(req: NextRequest) {
 
     const supabase = createAdminClient
 
-    const insertPayload: any = {
+    const insertPayload: Record<string, unknown> = {
       name: parsed.name,
       address: parsed.address ?? null,
       capacity: parsed.capacity ?? null,
@@ -163,6 +167,7 @@ export async function POST(req: NextRequest) {
     insertPayload.franchise_id = finalFranchiseId
 
     // Cast to any to avoid strict Postgrest typing overload issues in TS
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any)
       .from('locations_test')
       .insert(insertPayload)
@@ -175,6 +180,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ location: data }, { status: 201 })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (err: any) {
     if (err?.issues) {
       return NextResponse.json({ error: err.issues }, { status: 400 })
@@ -190,6 +196,7 @@ export async function GET(req: NextRequest) {
     const url = new URL(req.url)
     const franchiseId = url.searchParams.get('franchiseId')
     // onlyActive/is_active not present in current DB schema
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let q: any = supabase.from('locations_test').select('*')
     if (franchiseId) q = q.eq('franchise_id', franchiseId)
 

@@ -154,6 +154,7 @@ export default function SetupPasswordPage() {
       setTimeout(() => {
         router.push("/");
       }, 1500);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       console.error("Password setup error:", error);
       toast({

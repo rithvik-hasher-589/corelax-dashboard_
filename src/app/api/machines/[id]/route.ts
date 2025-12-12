@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
-    const { id } = params
+    const { id } = await params
     const supabase = createAdminClient
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any)
       .from('machines_test')
       .select('*')
@@ -23,11 +27,15 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   }
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
-    const { id } = params
+    const { id } = await params
     const body = await req.json()
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updatePayload: Record<string, any> = {}
     const allowed = ['location_id', 'machine_number', 'machine_type', 'status', 'last_maintenance', 'total_usage_minutes', 'device_id']
     for (const k of allowed) {
@@ -39,6 +47,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
 
     const supabase = createAdminClient
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any)
       .from('machines_test')
       .update(updatePayload)
@@ -48,6 +57,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
     if (error) {
       console.error('PATCH /api/machines/[id] error', error)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       if ((error as any)?.code === '23503' || /foreign key/i.test(error.message || '')) {
         return NextResponse.json({ error: 'Invalid device_id: referenced device not found or invalid' }, { status: 400 })
       }
@@ -61,10 +71,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
-    const { id } = params
+    const { id } = await params
     const supabase = createAdminClient
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)
       .from('machines_test')
       .delete()

@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Edit2, Save, X, Plus, Building2, MapPin, Phone, Mail, Calendar, DollarSign } from 'lucide-react'
+import { Edit2, Save, X, Plus, Building2, MapPin, Phone, Calendar, DollarSign } from 'lucide-react'
 import { FranchiseDetails, franchiseAnalyticsClient } from '@/lib/franchise-analytics-client'
 import { useToast } from '@/hooks/use-toast'
 import PerformanceTable from './PerformanceTable'
@@ -230,7 +230,7 @@ export default function FranchiseDetailsModal({
                 <div>
                   <Label htmlFor="status">Status</Label>
                   {isEditing ? (
-                    <Select value={editData.status} onValueChange={(value) => setEditData({ ...editData, status: value })}>
+                    <Select value={editData.status} onValueChange={(value) => setEditData({ ...editData, status: value as 'active' | 'inactive' | 'suspended' | 'terminated' })}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>

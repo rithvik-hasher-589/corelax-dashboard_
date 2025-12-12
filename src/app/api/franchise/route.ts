@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabaseAdmin";
 import {
   FranchiseDetails,
@@ -64,6 +63,7 @@ import {
 export async function GET() {
   try {
     const supabase = createAdminClient // make sure you call the factory
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any)
       .from('franchises_test')
       .select('id, name')
@@ -185,6 +185,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getFranchiseStats(supabase: any, franchiseId: string) {
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
@@ -196,7 +197,7 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
     .select("id")
     .eq("franchise_id", franchiseId);
 
-  const locationIds = locations?.map((loc: any) => loc.id) || [];
+  const locationIds = locations?.map((loc: { id: string }) => loc.id) || [];
 
   const [usersResult, revenueResult, sessionsResult, chairsResult] =
     await Promise.all([
@@ -234,11 +235,13 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
 
   const totalRevenue =
     revenueResult.data?.reduce(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (sum: number, payment: any) => sum + payment.amount_cents,
       0
     ) || 0;
   const monthlyRevenue =
     monthlyRevenueResult.data?.reduce(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (sum: number, payment: any) => sum + payment.amount_cents,
       0
     ) || 0;

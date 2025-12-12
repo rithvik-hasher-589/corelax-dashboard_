@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { headers } from 'next/headers'
 import { createStripeClient } from '@/lib/stripe'
-import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { createAdminClient } from '@/lib/supabaseAdmin'
 
 export async function POST(req: NextRequest) {
   const body = await req.text()
@@ -26,16 +26,17 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const supabase = createAdminClient
     
     switch (event.type) {
       case 'payment_intent.succeeded':
-        await supabaseAdmin
+        await supabase
           .from('payments')
           .update({ status: 'completed' })
           .eq('stripe_payment_intent_id', event.data.object.id)
         break
       case 'payment_intent.payment_failed':
-        await supabaseAdmin
+        await supabase
           .from('payments')
           .update({ status: 'failed' })
           .eq('stripe_payment_intent_id', event.data.object.id)

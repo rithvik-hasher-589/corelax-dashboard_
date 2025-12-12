@@ -8,11 +8,10 @@ export async function signOut() {
     const { error } = await supabase.auth.signOut()
     
     if (error) {
-      throw error
+      console.error('Logout error:', error)
     }
   } catch (error) {
     console.error('Logout error:', error)
-    return `${error}`
   }
 
   redirect('/login')

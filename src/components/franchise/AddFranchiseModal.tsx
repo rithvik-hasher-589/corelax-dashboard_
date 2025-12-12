@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import { CreateFranchiseRequest, franchiseAnalyticsClient } from '@/lib/franchise-analytics-client'
 import { useToast } from '@/hooks/use-toast'
@@ -38,6 +37,7 @@ export default function AddFranchiseModal({ open, onOpenChange, onSuccess }: Add
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleInputChange = (field: keyof CreateFranchiseRequest, value: any) => {
     setFormData(prev => ({
       ...prev,

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Edit2, Save, X, User, MapPin, CreditCard, Calendar, Download, Building2, Phone } from 'lucide-react'
+import { Edit2, Save, X, User, MapPin, CreditCard, Calendar, Download } from 'lucide-react'
 import { User as UserType } from '@/types'
 import { updateUser, deleteUser, getUserSessions, getUserLocations, UserSession, UserLocation } from '@/lib/users'
 import { useToast } from '@/hooks/use-toast'
@@ -55,6 +55,7 @@ export default function UserDetailsModal({
       // Load user sessions and locations
       loadUserData(user.user_id)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
 
   const loadUserData = async (userId: string) => {

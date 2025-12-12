@@ -109,21 +109,17 @@ export async function getUsersForCurrentUser(): Promise<User[]> {
       .eq('franchise_id', currentProfile.franchise_id)
 
     if (locErr) throw new Error(locErr.message)
-    const locationIds = (locations || []).map((l: any) => l.id)
+    const locationIds = (locations || []).map((l: { id: string }) => l.id)
     if (locationIds.length === 0) return []
 
     // 2) get distinct user_ids from sessions at those locations
-    const { data: sessionUsers, error: sessionErr } = await (supabase as any)
-      .from('machine_sessions')
-      .select('user_id')
-      .in('location_id', locationIds)
+    // supabase client types don't include `machine_sessions` in generated types
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sessionRes = await (supabase as any).from('machine_sessions').select('user_id').in('location_id', locationIds)
 
-    if (sessionErr) throw new Error(sessionErr.message)
-    const userIds: string[] = [
-      ...new Set(
-        ((sessionUsers || []) as Array<{ user_id: string }>).map((s) => s.user_id)
-      ),
-    ]
+    if (sessionRes.error) throw new Error(sessionRes.error.message)
+    const sessionUsers = (sessionRes.data as unknown as Array<{ user_id: string }>) || []
+    const userIds: string[] = [...new Set(sessionUsers.map((s) => s.user_id))]
     if (userIds.length === 0) return []
 
     // 3) get profiles for those user IDs
@@ -157,11 +153,9 @@ export async function getUserById(id: string): Promise<User | null> {
 }
 
 export async function createUser(userData: Omit<User, 'id' | 'created_at' | 'updated_at'>): Promise<User> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .insert(userData as any)
-    .select()
-    .single()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const res = await (supabase as any).from('profiles').insert(userData as unknown).select().single()
+  const { data, error } = res
 
   if (error) {
     throw new Error(error.message)
@@ -172,19 +166,16 @@ export async function createUser(userData: Omit<User, 'id' | 'created_at' | 'upd
 
 export async function updateUser(id: string, userData: Partial<User>): Promise<User> {
   const { membership_type, ...rest } = userData
-  const updateData: any = { ...rest, updated_at: new Date().toISOString() }
+  const updateData: Partial<User> & { updated_at: string } = { ...rest, updated_at: new Date().toISOString() }
   
   // Only include membership_type if it's a valid value
   if (membership_type && ['basic', 'premium', 'vip'].includes(membership_type)) {
     updateData.membership_type = membership_type
   }
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .update(updateData)
-    .eq('user_id', id)
-    .select()
-    .single()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const res = await (supabase as any).from('profiles').update(updateData as unknown).eq('user_id', id).select().single()
+  const { data, error } = res
 
   if (error) {
     throw new Error(error.message)
@@ -224,9 +215,7 @@ export interface UserLocation {
 }
 
 export async function getUserSessions(userId: string): Promise<UserSession[]> {
-  const { data, error } = await supabase
-    .from('sessions')
-    .select(`
+  const res = await supabase['from']('sessions').select(`
       id,
       duration,
       created_at,
@@ -242,30 +231,36 @@ export async function getUserSessions(userId: string): Promise<UserSession[]> {
           name
         )
       )
-    `)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
+    `).eq('user_id', userId).order('created_at', { ascending: false })
 
-  if (error) {
-    throw new Error(error.message)
+  if (res.error) {
+    throw new Error(res.error.message)
   }
+  const data = res.data as unknown as SupaSession[]
 
   // Transform the data to match UserSession interface
-  return (data || []).map((session: any) => ({
-    id: session.id,
+  type SupaSession = {
+    id?: string
+    duration?: number
+    created_at?: string
+    payments?: Array<{ amount?: number }>
+    chairs?: { chair_type?: string }
+    locations?: { name?: string; franchises?: { name?: string } }
+  }
+
+  return (data || []).map((session: SupaSession) => ({
+    id: session.id || '',
     location_name: session.locations?.name || 'Unknown Location',
     franchise_name: session.locations?.franchises?.name || 'Unknown Franchise',
     chair_type: session.chairs?.chair_type || 'unknown',
     duration: session.duration || 0,
     amount_paid: session.payments?.[0]?.amount || 0,
-    created_at: session.created_at
+    created_at: session.created_at || ''
   }))
 }
 
 export async function getUserLocations(userId: string): Promise<UserLocation[]> {
-  const { data, error } = await supabase
-    .from('sessions')
-    .select(`
+  const res = await supabase['from']('sessions').select(`
       locations (
         id,
         name,
@@ -277,29 +272,35 @@ export async function getUserLocations(userId: string): Promise<UserLocation[]> 
         amount
       ),
       created_at
-    `)
-    .eq('user_id', userId)
+    `).eq('user_id', userId)
 
-  if (error) {
-    throw new Error(error.message)
+  if (res.error) {
+    throw new Error(res.error.message)
   }
+  const data = res.data as unknown as SupaLocationSession[]
 
   // Group by location and calculate statistics
   const locationStats = new Map<string, UserLocation>()
-  
-  ;(data || []).forEach((session: any) => {
+
+  type SupaLocationSession = {
+    locations?: { id?: string; name?: string; franchises?: { name?: string } }
+    payments?: Array<{ amount?: number }>
+    created_at?: string
+  }
+
+  ;(data || []).forEach((session: SupaLocationSession) => {
     const locationId = session.locations?.id
     const locationName = session.locations?.name || 'Unknown Location'
     const franchiseName = session.locations?.franchises?.name || 'Unknown Franchise'
     const amount = session.payments?.[0]?.amount || 0
-    const visitDate = session.created_at
+    const visitDate = session.created_at || ''
 
     if (locationId) {
       if (locationStats.has(locationId)) {
         const existing = locationStats.get(locationId)!
         existing.visit_count += 1
         existing.total_spent += amount
-        if (new Date(visitDate) > new Date(existing.last_visit)) {
+        if (visitDate && new Date(visitDate) > new Date(existing.last_visit)) {
           existing.last_visit = visitDate
         }
       } else {
@@ -377,11 +378,16 @@ export async function exportAllUsersCSV(): Promise<string> {
     throw new Error('Insufficient permissions to export data')
   }
 
-  const { data: sessions, error } = await sessionsQuery
-
-  if (error) {
-    throw new Error(error.message)
-  }
+  const sessionsRes = await sessionsQuery
+  if (sessionsRes.error) throw new Error(sessionsRes.error.message)
+  const sessions = (sessionsRes.data as unknown as Array<{
+    created_at?: string
+    duration?: number
+    profiles?: { name?: string; phone?: string; membership_type?: string }
+    locations?: { name?: string; franchises?: { name?: string } }
+    chairs?: { chair_type?: string }
+    payments?: Array<{ amount?: number }>
+  }>) || []
 
   // Generate CSV content
   const headers = [
@@ -396,8 +402,8 @@ export async function exportAllUsersCSV(): Promise<string> {
     'Amount Paid (¥)'
   ]
 
-  const rows = (sessions || []).map((session: any) => [
-    new Date(session.created_at).toLocaleDateString(),
+  const rows = sessions.map((session) => [
+    new Date(session.created_at || '').toLocaleDateString(),
     session.profiles?.name || 'Unknown',
     session.profiles?.phone || 'N/A',
     session.profiles?.membership_type || 'basic',

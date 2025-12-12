@@ -28,6 +28,7 @@ export interface RecentActivity {
   type: 'user_registration' | 'payment' | 'session_start' | 'session_end' | 'chair_maintenance'
   description: string
   timestamp: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata?: Record<string, any>
 }
 
@@ -41,14 +42,25 @@ export class DashboardAnalyticsClient {
     if (franchiseId) params.set('franchiseId', franchiseId)
     if (locationId) params.set('locationId', locationId)
     params.set('period', period)
-
-    const response = await fetch(`/api/dashboard/stats?${params.toString()}`)
-    
-    if (!response.ok) {
-      throw new Error(`Failed to fetch dashboard stats: ${response.statusText}`)
+    try {
+      const response = await fetch(`/api/dashboard/stats?${params.toString()}`)
+      if (!response.ok) {
+        // try to read error body
+        let bodyText = ''
+        try {
+          const json = await response.json().catch(() => null)
+          bodyText = json?.error || json?.message || JSON.stringify(json) || response.statusText
+        } catch {
+          bodyText = response.statusText
+        }
+        throw new Error(`Failed to fetch dashboard stats: ${response.status} ${bodyText}`)
+      }
+      return await response.json()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (err: any) {
+      // Network or parsing errors
+      throw new Error(`Network error fetching dashboard stats: ${err?.message || String(err)}`)
     }
-
-    return response.json()
   }
 
   async getRecentActivities(
@@ -61,13 +73,23 @@ export class DashboardAnalyticsClient {
     if (locationId) params.set('locationId', locationId)
     params.set('limit', limit.toString())
 
-    const response = await fetch(`/api/dashboard/activities?${params.toString()}`)
-    
-    if (!response.ok) {
-      throw new Error(`Failed to fetch recent activities: ${response.statusText}`)
+    try {
+      const response = await fetch(`/api/dashboard/activities?${params.toString()}`)
+      if (!response.ok) {
+        let bodyText = ''
+        try {
+          const json = await response.json().catch(() => null)
+          bodyText = json?.error || json?.message || JSON.stringify(json) || response.statusText
+        } catch {
+          bodyText = response.statusText
+        }
+        throw new Error(`Failed to fetch recent activities: ${response.status} ${bodyText}`)
+      }
+      return await response.json()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (err: any) {
+      throw new Error(`Network error fetching recent activities: ${err?.message || String(err)}`)
     }
-
-    return response.json()
   }
 }
 

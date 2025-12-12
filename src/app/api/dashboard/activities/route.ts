@@ -6,7 +6,7 @@ export interface RecentActivity {
   type: 'user_registration' | 'payment' | 'session_start' | 'session_end' | 'chair_maintenance'
   description: string
   timestamp: string
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 }
 
 export async function GET(request: NextRequest) {
@@ -50,7 +50,8 @@ export async function GET(request: NextRequest) {
 
     // Get recent sessions - join through location_visits to filter by location/franchise
     // Note: We'll fetch more and filter in memory if needed
-    let sessionQuery = supabase
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sessionQuery = (createAdminClient as any)
       .from('machine_sessions')
       .select('id, status, start_time, end_time, profiles!inner(name), location_visits(location_id, locations(franchise_id))')
       .in('status', ['completed', 'active'])
@@ -66,6 +67,7 @@ export async function GET(request: NextRequest) {
     // Filter sessions by franchise/location if needed
     let sessions = sessionResult.data || []
     if (franchiseId || locationId) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       sessions = sessions.filter((session: any) => {
         const visit = session.location_visits
         if (!visit) return false
@@ -77,6 +79,7 @@ export async function GET(request: NextRequest) {
     sessions = sessions.slice(0, 4) // Limit to 4 after filtering
 
     // Process user registrations
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     userResult.data?.forEach((user: any) => {
       activities.push({
         id: `user_${user.user_id}`,
@@ -88,6 +91,7 @@ export async function GET(request: NextRequest) {
     })
 
     // Process payments
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     paymentResult.data?.forEach((payment: any) => {
       activities.push({
         id: `payment_${payment.id}`,
@@ -99,6 +103,7 @@ export async function GET(request: NextRequest) {
     })
 
     // Process sessions
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     sessions.forEach((session: any) => {
       const isActive = session.status === 'active'
       activities.push({

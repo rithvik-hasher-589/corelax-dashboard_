@@ -27,9 +27,10 @@ export async function POST(req: NextRequest) {
     const payloadSize = Buffer.byteLength(JSON.stringify(payload ?? {}))
     if (payloadSize > 50_000) return NextResponse.json({ error: 'payload too large' }, { status: 400 })
 
-    const supabase = createAdminClient
+    // call RPC using admin client
     // Adjust param names if your DB function expects different keys
-    const { data, error } = await (supabase as any).rpc('enqueue_command', {
+    // use any to call a custom RPC name not present in generated types
+    const { data, error } = await (createAdminClient as unknown as { rpc: (name: string, params: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> }).rpc('enqueue_command', {
       service_name: service,
       command,
       payload: payload ?? {}
@@ -37,7 +38,10 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       console.error('enqueue_command rpc error', error)
-      return NextResponse.json({ error: error.message ?? 'enqueue_error' }, { status: 500 })
+      const errorMessage = error && typeof error === 'object' && 'message' in error 
+        ? String(error.message) 
+        : 'enqueue_error'
+      return NextResponse.json({ error: errorMessage }, { status: 500 })
     }
 
     // Optionally log/audit here (write to audit table)

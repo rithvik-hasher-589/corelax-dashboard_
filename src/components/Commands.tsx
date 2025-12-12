@@ -22,6 +22,7 @@ type Quick = {
   label: string
   service: string
   command: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   payload: Record<string, any>
 }
 
@@ -57,7 +58,7 @@ export default function CommandRunner() {
   const [error, setError] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
-  function useQuick(q: Quick) {
+  function applyQuick(q: Quick) {
     setService(q.service)
     setCommand(q.command)
     setPayloadText(JSON.stringify(q.payload, null, 2))
@@ -70,6 +71,7 @@ export default function CommandRunner() {
       const parsed = JSON.parse(payloadText || '{}')
       setPayloadText(JSON.stringify(parsed, null, 2))
       setError(null)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       setError('Invalid JSON: ' + (e.message ?? 'parse error'))
     }
@@ -102,6 +104,7 @@ export default function CommandRunner() {
       } else {
         setResult(JSON.stringify(body.result ?? body, null, 2))
       }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       setError(e?.message ?? String(e))
     } finally {
@@ -117,13 +120,16 @@ export default function CommandRunner() {
       setConfirmOpen(true)
       setError(null)
       // store parsed payload somewhere? We'll pass it when confirmed
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ;(window as any).__cmd_payload_for_confirm = parsed
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       setError('Invalid JSON payload: ' + (e.message ?? 'parse error'))
     }
   }
 
   const confirmRun = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const payload = (window as any).__cmd_payload_for_confirm ?? {}
     run(payload)
   }
@@ -159,7 +165,7 @@ export default function CommandRunner() {
             {QUICK_SNIPPETS.map(q => (
               <button
                 key={q.id}
-                onClick={() => useQuick(q)}
+                onClick={() => applyQuick(q)}
                 className="w-full text-left p-2 rounded border hover:shadow-sm flex items-center gap-2"
                 title={q.label}
               >

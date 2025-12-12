@@ -25,7 +25,8 @@ export async function GET(req: Request) {
     // Query the correct table name 'machine_sessions'
     // Note: user_id is TEXT, machine_id references machines table
     // Join with profiles (via user_id as text) and machines table
-    let query = supabase
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let query = (supabase as any)
       .from('machine_sessions')
       .select(
         `
@@ -63,17 +64,21 @@ export async function GET(req: Request) {
     }
 
     // Get machine IDs to fetch machine details
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const machineIds = [...new Set((data || []).map((row: any) => row.machine_id).filter(Boolean))]
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const machineMap = new Map<string, any>()
     
     if (machineIds.length > 0) {
       // Fetch machines separately
-      const { data: machines, error: machinesError } = await supabase
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: machines, error: machinesError } = await (supabase as any)
         .from('machines')
         .select('id, machine_number, machine_type, chair_number, chair_type')
         .in('id', machineIds)
       
       if (!machinesError && machines) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         machines.forEach((machine: any) => {
           machineMap.set(machine.id, machine)
         })
@@ -84,7 +89,8 @@ export async function GET(req: Request) {
     
     // Get user profiles - user_id is TEXT in machine_sessions, but UUID in profiles
     // We need to fetch profiles separately and match by casting
-    const userIds = [...new Set((data || []).map((row: any) => row.user_id).filter(Boolean))]
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const userIds: string[] = [...new Set((data || []).map((row: any) => row.user_id).filter(Boolean))] as string[]
     const profileMap = new Map<string, { name: string; phone: string }>()
     const emailMap = new Map<string, string>()
     
@@ -95,6 +101,7 @@ export async function GET(req: Request) {
         .select('user_id, name, phone')
       
       if (!profilesError && allProfiles) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         allProfiles.forEach((profile: any) => {
           const profileUserIdStr = profile.user_id.toString()
           if (userIds.includes(profileUserIdStr)) {
@@ -110,14 +117,14 @@ export async function GET(req: Request) {
       
       // Get emails from auth.users - try each userId as UUID
       if (userIds.length <= 50) {
-        const emailPromises = userIds.map(async (userId) => {
+        const emailPromises = userIds.map(async (userId: string) => {
           try {
             // Try as UUID (user_id might be UUID string)
             const { data: authUser } = await supabase.auth.admin.getUserById(userId)
             if (authUser?.user?.email) {
               return [userId, authUser.user.email] as [string, string]
             }
-          } catch (err) {
+          } catch {
             // If userId is not a valid UUID, skip silently
           }
           return null
@@ -134,6 +141,7 @@ export async function GET(req: Request) {
 
     // Transform the data to match the expected Session type
     const sessions: Session[] =
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (data || []).map((row: any) => {
         const profile = profileMap.get(row.user_id) || { name: 'Unknown', phone: '' }
         const machine = machineMap.get(row.machine_id)
@@ -184,7 +192,8 @@ export async function PATCH(req: Request) {
     const supabase = createAdminClient
 
     // Get current session to compute duration
-    const { data: session, error: fetchError } = await supabase
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: session, error: fetchError } = await (supabase as any)
       .from('machine_sessions')
       .select('id,start_time,end_time,status')
       .eq('id', sessionId)
@@ -205,7 +214,8 @@ export async function PATCH(req: Request) {
       Math.round((now.getTime() - start.getTime()) / 1000 / 60)
     )
 
-    const { data: updated, error: updateError } = await supabase
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: updated, error: updateError } = await (supabase as any)
       .from('machine_sessions')
       .update({
         end_time: now.toISOString(),

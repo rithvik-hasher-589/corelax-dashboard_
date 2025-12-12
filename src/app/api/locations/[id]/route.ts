@@ -7,9 +7,9 @@ const supabase = createAdminClient
 // UPDATE (partial)
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const id = params.id
+  const { id } = await params
 
   try {
     const body = await req.json()
@@ -17,7 +17,7 @@ export async function PATCH(
     // allow partial updates
     const parsed = createLocationSchema.partial().parse(body)
 
-    const updatePayload: any = {}
+    const updatePayload: Record<string, unknown> = {}
 
     if (parsed.name !== undefined) updatePayload.name = parsed.name
     if (parsed.address !== undefined) updatePayload.address = parsed.address ?? null
@@ -32,8 +32,9 @@ export async function PATCH(
     if (parsed.franchiseId !== undefined)
       updatePayload.franchise_id = parsed.franchiseId ?? null
 
-    // NOTE: we’re not touching pricing on update for now – keeps life simple
+    // NOTE: we're not touching pricing on update for now – keeps life simple
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any)
       .from('locations_test')
       .update(updatePayload)
@@ -50,6 +51,7 @@ export async function PATCH(
     }
 
     return NextResponse.json({ location: data })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (err: any) {
     console.error('Unexpected error in PATCH /api/locations/:id', err)
     if (err?.issues) {
@@ -62,11 +64,12 @@ export async function PATCH(
 // DELETE
 export async function DELETE(
   _req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const id = params.id
+  const { id } = await params
 
   try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)
       .from('locations_test')
       .delete()
