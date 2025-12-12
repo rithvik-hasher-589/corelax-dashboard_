@@ -20,6 +20,7 @@ import { TabType } from './SidebarItems'
 import { useAuth } from './AuthWrapper'
 import { dashboardAnalytics, DashboardStats as StatsType, RecentActivity, TimePeriod } from '@/lib/dashboard-analytics-client'
 import Machines from './Machines'
+import CommandRunner from './Commands'
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<TabType>('overview')
@@ -181,6 +182,8 @@ export default function Dashboard() {
         return <SettingsManagement />
       case 'machines':
         return <Machines/>
+      case 'commands':
+        return <CommandRunner/>
       default:
         return null
     }
