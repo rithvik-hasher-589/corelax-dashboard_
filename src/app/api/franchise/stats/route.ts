@@ -157,7 +157,7 @@ async function getTotalUsers(supabase: any) {
 
 async function getTotalSessions(supabase: any) {
   const { count, error } = await supabase
-    .from('sessions')
+    .from('machine_sessions')
     .select('id', { count: 'exact' })
 
   if (error) {

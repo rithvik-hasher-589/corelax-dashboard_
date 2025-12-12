@@ -48,26 +48,33 @@ export async function GET(request: NextRequest) {
       paymentQuery = paymentQuery.eq('location_id', locationId)
     }
 
-    // Get recent sessions
+    // Get recent sessions - join through location_visits to filter by location/franchise
+    // Note: We'll fetch more and filter in memory if needed
     let sessionQuery = supabase
-      .from('sessions')
-      .select('id, status, start_time, end_time, profiles!inner(name)')
+      .from('machine_sessions')
+      .select('id, status, start_time, end_time, profiles!inner(name), location_visits(location_id, locations(franchise_id))')
       .in('status', ['completed', 'active'])
       .order('start_time', { ascending: false })
-      .limit(4)
-
-    if (franchiseId) {
-      sessionQuery = sessionQuery.eq('franchise_id', franchiseId)
-    }
-    if (locationId) {
-      sessionQuery = sessionQuery.eq('location_id', locationId)
-    }
+      .limit(20) // Fetch more to filter if needed
 
     const [userResult, paymentResult, sessionResult] = await Promise.all([
       userQuery,
       paymentQuery,
       sessionQuery
     ])
+
+    // Filter sessions by franchise/location if needed
+    let sessions = sessionResult.data || []
+    if (franchiseId || locationId) {
+      sessions = sessions.filter((session: any) => {
+        const visit = session.location_visits
+        if (!visit) return false
+        if (locationId && visit.location_id !== locationId) return false
+        if (franchiseId && visit.locations?.franchise_id !== franchiseId) return false
+        return true
+      })
+    }
+    sessions = sessions.slice(0, 4) // Limit to 4 after filtering
 
     // Process user registrations
     userResult.data?.forEach((user: any) => {
@@ -92,7 +99,7 @@ export async function GET(request: NextRequest) {
     })
 
     // Process sessions
-    sessionResult.data?.forEach((session: any) => {
+    sessions.forEach((session: any) => {
       const isActive = session.status === 'active'
       activities.push({
         id: `session_${session.id}`,

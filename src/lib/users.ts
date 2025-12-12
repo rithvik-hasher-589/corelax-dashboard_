@@ -45,7 +45,7 @@ export async function getUsers(): Promise<User[]> {
 //       .eq('role', 'customer')
 //       .in('user_id', 
 //         supabase
-//           .from('sessions')
+//           .from('machine_sessions')
 //           .select('user_id')
 //           .in('location_id', 
 //             supabase
@@ -111,7 +111,7 @@ export async function getUsersForCurrentUser(): Promise<User[]> {
 
     // 2) get distinct user_ids from sessions at those locations
     const { data: sessionUsers, error: sessionErr } = await supabase
-      .from('sessions')
+      .from('machine_sessions')
       .select('user_id', { count: undefined, distinct: true })
       .in('location_id', locationIds)
 

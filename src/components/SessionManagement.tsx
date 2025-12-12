@@ -12,13 +12,13 @@ import { Search, RefreshCw, Clock, StopCircle } from 'lucide-react'
 interface Session {
   id: string
   user_id: string
-  chair_id: string
+  machine_id: string
   start_time: string
   end_time?: string | null
   duration_minutes?: number | null
   status: 'active' | 'completed' | 'cancelled' | 'expired' | 'error'
   profiles?: { name: string; email: string }
-  chairs?: { chair_number: number; chair_type: string }
+  machines?: { chair_number?: number; chair_type?: string; machine_number?: number }
 }
 
 export default function SessionManagement() {
@@ -327,12 +327,16 @@ const forceEndSession = async (sessionId: string) => {
                     <div>
                       <div className="font-medium">{session.profiles?.name || 'Unknown'}</div>
                       <div className="text-sm text-muted-foreground">
-                        {session.profiles?.email}
+                        {session.profiles?.email || session.profiles?.phone || 'No contact'}
                       </div>
                     </div>
                   </TableCell>
                   <TableCell>
-                    Chair {session.chairs?.chair_number} ({session.chairs?.chair_type})
+                    {session.machines ? (
+                      <>Machine {session.machines.machine_number || session.machines.chair_number || 'N/A'} ({session.machines.chair_type?.replace('_', ' ') || 'unknown'})</>
+                    ) : (
+                      <>Machine ID: {session.machine_id.slice(-8)}</>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge variant={getStatusBadgeVariant(session.status)}>
