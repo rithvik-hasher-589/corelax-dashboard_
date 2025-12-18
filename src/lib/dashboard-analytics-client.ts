@@ -32,6 +32,18 @@ export interface RecentActivity {
   metadata?: Record<string, any>
 }
 
+export interface WeeklyAnalyticsData {
+  date: string
+  day: string
+  count: number
+}
+
+export interface HourlyAnalyticsData {
+  hour: number
+  label: string
+  count: number
+}
+
 export class DashboardAnalyticsClient {
   async getDashboardStats(
     franchiseId?: string,
@@ -60,6 +72,39 @@ export class DashboardAnalyticsClient {
     } catch (err: any) {
       // Network or parsing errors
       throw new Error(`Network error fetching dashboard stats: ${err?.message || String(err)}`)
+    }
+  }
+
+  async getWeeklyAnalytics(franchiseId?: string, locationId?: string): Promise<WeeklyAnalyticsData[]> {
+    const params = new URLSearchParams()
+    params.set('type', 'weekly')
+    if (franchiseId) params.set('franchiseId', franchiseId)
+    if (locationId) params.set('locationId', locationId)
+
+    try {
+      const response = await fetch(`/api/dashboard/analytics?${params.toString()}`)
+      if (!response.ok) throw new Error('Failed to fetch weekly analytics')
+      return await response.json()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (err: any) {
+      throw new Error(`Network error fetching weekly analytics: ${err?.message || String(err)}`)
+    }
+  }
+
+  async getHourlyAnalytics(date: string, franchiseId?: string, locationId?: string): Promise<HourlyAnalyticsData[]> {
+    const params = new URLSearchParams()
+    params.set('type', 'hourly')
+    params.set('date', date)
+    if (franchiseId) params.set('franchiseId', franchiseId)
+    if (locationId) params.set('locationId', locationId)
+
+    try {
+      const response = await fetch(`/api/dashboard/analytics?${params.toString()}`)
+      if (!response.ok) throw new Error('Failed to fetch hourly analytics')
+      return await response.json()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (err: any) {
+      throw new Error(`Network error fetching hourly analytics: ${err?.message || String(err)}`)
     }
   }
 

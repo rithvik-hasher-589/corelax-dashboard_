@@ -15,6 +15,7 @@ import SettingsManagement from './SettingsManagement'
 import FranchiseManagement from './FranchiseManagement'
 import DashboardStats from './dashboard/DashboardStats'
 import RecentActivities from './dashboard/RecentActivities'
+import BusinessIntelligence from './dashboard/BusinessIntelligence'
 import TimePeriodSelector from './dashboard/TimePeriodSelector'
 import { TabType } from './SidebarItems'
 import { useAuth } from './AuthWrapper'
@@ -149,20 +150,10 @@ export default function Dashboard() {
               </Card>
             </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg font-semibold">Business Intelligence</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8">
-                  <div className="text-6xl mb-4">📊</div>
-                  <h3 className="text-lg font-medium mb-2">Analytics Coming Soon</h3>
-                  <p className="text-gray-600 max-w-md mx-auto">
-                    Advanced charts and analytics will be available here to help you understand your business performance better.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+            <BusinessIntelligence 
+              franchiseId={getFranchiseContext().franchiseId}
+              locationId={getFranchiseContext().locationId}
+            />
           </div>
         )
       case 'franchises':
