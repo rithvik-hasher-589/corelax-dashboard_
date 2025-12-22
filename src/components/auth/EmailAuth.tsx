@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 interface EmailAuthProps {
   // No props needed for this component
 }
@@ -28,20 +29,27 @@ const EmailAuth: FC<EmailAuthProps> = () => {
     console.log('Attempting to sign in with client-side auth...')
     
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
+      const result = await supabase.auth.signInWithPassword({ email, password })
+      console.log('signInWithPassword result:', result)
 
-      if (error) {
-        console.log('Sign in error:', error.message)
-        setError(error.message)
+      if (result.error) {
+        console.log('Sign in error:', result.error)
+        setError(result.error.message ?? String(result.error))
+        setLoading(false)
+        return
+      }
+
+      // verify session was created
+      const { data: sessionData, error: sessionErr } = await supabase.auth.getSession()
+      console.log('post-signin session:', { sessionData, sessionErr })
+
+      if (sessionErr || !sessionData.session) {
+        setError('Signed in but session not established. Check browser storage or cookies.')
         setLoading(false)
         return
       }
 
       console.log('Sign in successful, redirecting...')
-      // The AuthWrapper will handle the redirect based on session state
       router.push('/')
     } catch (err) {
       console.log('Unexpected error:', err)

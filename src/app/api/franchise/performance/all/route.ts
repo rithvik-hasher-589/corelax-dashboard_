@@ -28,7 +28,6 @@ export async function GET(request: NextRequest) {
     }
 
     // Calculate date range
-    const endDate = new Date()
     const startDate = new Date()
     startDate.setMonth(startDate.getMonth() - months + 1)
     startDate.setDate(1)
@@ -37,13 +36,15 @@ export async function GET(request: NextRequest) {
     // Get performance data for each franchise
     const franchisePerformancePromises = franchises.map(async (franchise) => {
       // Get location count
-      const { count: locationCount } = await supabase
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { count: locationCount } = await (supabase as any)
         .from('locations')
         .select('id', { count: 'exact' })
         .eq('franchise_id', franchise.id)
 
       // Get monthly aggregated data
-      const { data: monthlyData } = await supabase
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: monthlyData } = await (supabase as any)
         .from('monthly_performance')
         .select('*')
         .eq('franchise_id', franchise.id)
@@ -68,8 +69,9 @@ export async function GET(request: NextRequest) {
         .lt('created_at', startOfNextMonth.toISOString())
 
       // Current month sessions
-      const { data: currentSessions } = await supabase
-        .from('sessions')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: currentSessions } = await (supabase as any)
+        .from('machine_sessions')
         .select('id, user_id')
         .eq('franchise_id', franchise.id)
         .gte('start_time', startOfMonth.toISOString())
@@ -77,9 +79,10 @@ export async function GET(request: NextRequest) {
 
       // Calculate current month metrics
       const currentMonthRevenue = currentPayments?.reduce((sum, p) => sum + p.amount_cents, 0) || 0
-      const currentMonthCommission = currentPayments?.reduce((sum, p) => sum + p.commission_cents, 0) || 0
+      const currentMonthCommission = currentPayments?.reduce((sum, p) => sum + (p.commission_cents ?? 0), 0) || 0
       const currentMonthSessions = currentSessions?.length || 0
-      const currentMonthUniqueUsers = new Set(currentSessions?.map(s => s.user_id)).size
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const currentMonthUniqueUsers = new Set((currentSessions || []).map((s: any) => s.user_id)).size
 
       // Combine current month with historical data
       const allMonthlyData = [
@@ -93,7 +96,8 @@ export async function GET(request: NextRequest) {
           location_count: locationCount || 0,
           is_current_month: true
         },
-        ...(monthlyData || []).filter(data => 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ...(monthlyData || []).filter((data: any) => 
           !(data.year === currentYear && data.month === currentMonth)
         )
       ].slice(0, months)

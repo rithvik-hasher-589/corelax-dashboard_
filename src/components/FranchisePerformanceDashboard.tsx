@@ -52,6 +52,7 @@ export default function FranchisePerformanceDashboard() {
     if (profile?.role === 'master_admin') {
       fetchPerformanceData()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, periodMonths])
 
   const fetchPerformanceData = async () => {
@@ -85,6 +86,7 @@ export default function FranchisePerformanceDashboard() {
       return matchesSearch && matchesStatus
     })
     .sort((a, b) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let aValue: any, bValue: any
       
       switch (sortBy) {
@@ -205,6 +207,7 @@ export default function FranchisePerformanceDashboard() {
         year: '2-digit'
       })
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const dataPoint: any = {
         month: monthName,
         monthKey: monthKey,
@@ -393,6 +396,7 @@ export default function FranchisePerformanceDashboard() {
                       <XAxis dataKey="month" />
                       <YAxis tickFormatter={(value) => `¥${(value / 1000).toFixed(0)}K`} />
                       <Tooltip 
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         formatter={(value: any, name: string) => [
                           `¥${(+value).toLocaleString()}`, 
                           name.replace('_revenue', '').replace('_', ' ')
@@ -428,6 +432,7 @@ export default function FranchisePerformanceDashboard() {
                       <XAxis dataKey="month" />
                       <YAxis tickFormatter={(value) => `¥${(value / 1000).toFixed(0)}K`} />
                       <Tooltip 
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         formatter={(value: any, name: string) => [
                           `¥${(+value).toLocaleString()}`, 
                           name.replace('_commission', '').replace('_', ' ')
@@ -464,6 +469,7 @@ export default function FranchisePerformanceDashboard() {
                       <YAxis yAxisId="revenue" orientation="left" tickFormatter={(value) => `¥${(value / 1000).toFixed(0)}K`} />
                       <YAxis yAxisId="sessions" orientation="right" />
                       <Tooltip 
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
                         formatter={(value: any, name: string) => {
                           if (name.includes('revenue') || name.includes('commission')) {
                             return [`¥${(+value).toLocaleString()}`, name.replace('total_', '').replace('_', ' ')]

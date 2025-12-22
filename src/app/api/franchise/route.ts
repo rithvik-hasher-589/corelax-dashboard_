@@ -1,62 +1,83 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabaseAdmin";
 import {
   FranchiseDetails,
   CreateFranchiseRequest,
 } from "@/lib/franchise-analytics-client";
 
-export async function GET(request: NextRequest) {
-  try {
-    const supabase = createAdminClient;
+// export async function GET(request: NextRequest) {
+//   try {
+//     const supabase = createAdminClient;
 
-    console.log("Fetching franchises with admin client...");
+//     console.log("Fetching franchises with admin client...");
     
-    const { data: franchisesData, error: franchisesError } = await supabase
-      .from("franchises")
-      .select(
-        `
-        *,
-        locations (*)
-      `
-      )
-      .order("created_at", { ascending: false });
+//     const { data: franchisesData, error: franchisesError } = await supabase
+//       .from("franchises")
+//       .select(
+//         `
+//         *,
+//         locations (*)
+//       `
+//       )
+//       .order("created_at", { ascending: false });
 
-    console.log("Franchises query result:", { 
-      count: franchisesData?.length || 0, 
-      error: franchisesError,
-      data: franchisesData 
-    });
+//     console.log("Franchises query result:", { 
+//       count: franchisesData?.length || 0, 
+//       error: franchisesError,
+//       data: franchisesData 
+//     });
 
-    if (franchisesError) {
-      console.error("Error fetching franchises:", franchisesError);
-      return NextResponse.json(
-        { error: "Failed to fetch franchises" },
-        { status: 500 }
-      );
+//     if (franchisesError) {
+//       console.error("Error fetching franchises:", franchisesError);
+//       return NextResponse.json(
+//         { error: "Failed to fetch franchises" },
+//         { status: 500 }
+//       );
+//     }
+
+//     const franchisesWithStats = await Promise.all(
+//       franchisesData.map(async (franchise: any) => {
+//         const stats = await getFranchiseStats(supabase, franchise.id);
+//         return {
+//           ...franchise,
+//           status: franchise.status || "active",
+//           created_at: franchise.created_at || new Date().toISOString(),
+//           updated_at: franchise.updated_at || new Date().toISOString(),
+//           locations: franchise.locations || [],
+//           stats,
+//         };
+//       })
+//     );
+
+//     return NextResponse.json(franchisesWithStats);
+//   } catch (error) {
+//     console.error("Error in GET /api/franchise:", error);
+//     return NextResponse.json(
+//       { error: "Internal server error" },
+//       { status: 500 }
+//     );
+//   }
+// }
+// app/api/franchises/route.ts
+
+export async function GET() {
+  try {
+    const supabase = createAdminClient // make sure you call the factory
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase as any)
+      .from('franchises_test')
+      .select('id, name')
+      .order('name', { ascending: true })
+
+    if (error) {
+      console.error('GET /api/franchises error', error)
+      return NextResponse.json({ error: error.message ?? 'Failed to load franchises' }, { status: 500 })
     }
 
-    const franchisesWithStats = await Promise.all(
-      franchisesData.map(async (franchise: any) => {
-        const stats = await getFranchiseStats(supabase, franchise.id);
-        return {
-          ...franchise,
-          status: franchise.status || "active",
-          created_at: franchise.created_at || new Date().toISOString(),
-          updated_at: franchise.updated_at || new Date().toISOString(),
-          locations: franchise.locations || [],
-          stats,
-        };
-      })
-    );
-
-    return NextResponse.json(franchisesWithStats);
-  } catch (error) {
-    console.error("Error in GET /api/franchise:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ franchises: data ?? [] }, { status: 200 })
+  } catch (err) {
+    console.error('Unexpected GET /api/franchises', err)
+    return NextResponse.json({ error: 'Unexpected' }, { status: 500 })
   }
 }
 
@@ -164,6 +185,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getFranchiseStats(supabase: any, franchiseId: string) {
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
@@ -175,7 +197,7 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
     .select("id")
     .eq("franchise_id", franchiseId);
 
-  const locationIds = locations?.map((loc: any) => loc.id) || [];
+  const locationIds = locations?.map((loc: { id: string }) => loc.id) || [];
 
   const [usersResult, revenueResult, sessionsResult, chairsResult] =
     await Promise.all([
@@ -192,7 +214,7 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
         .eq("status", "completed"),
 
       supabase
-        .from("sessions")
+        .from("machine_sessions")
         .select("id", { count: "exact" })
         .eq("franchise_id", franchiseId),
 
@@ -213,11 +235,13 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
 
   const totalRevenue =
     revenueResult.data?.reduce(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (sum: number, payment: any) => sum + payment.amount_cents,
       0
     ) || 0;
   const monthlyRevenue =
     monthlyRevenueResult.data?.reduce(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (sum: number, payment: any) => sum + payment.amount_cents,
       0
     ) || 0;

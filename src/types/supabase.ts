@@ -152,7 +152,7 @@ export type Database = {
         }
         Relationships: []
       }
-      locations: {
+      locations_test: {
         Row: {
           address: string | null
           capacity: number | null

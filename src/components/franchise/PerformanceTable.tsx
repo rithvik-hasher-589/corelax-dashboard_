@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { TrendingUp, TrendingDown, Calendar, MapPin, Users, Clock, DollarSign } from 'lucide-react'
+import { TrendingUp, TrendingDown, Calendar, MapPin } from 'lucide-react'
 
 interface PerformanceData {
   franchise_id: string

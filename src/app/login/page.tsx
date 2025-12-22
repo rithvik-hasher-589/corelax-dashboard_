@@ -1,5 +1,4 @@
 import EmailAuth from "@/components/auth/EmailAuth";
-import GoogleAuth from "@/components/auth/GoogleAuth";
 
 export default function Login() {
   return (

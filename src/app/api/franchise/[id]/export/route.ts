@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 
-interface RouteParams {
-  params: {
-    id: string
-  }
-}
-
-export async function GET(request: NextRequest, { params }: RouteParams) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
+    const { id } = await params
     const supabase = createAdminClient
     const { searchParams } = new URL(request.url)
     const months = parseInt(searchParams.get('months') || '12')
@@ -17,7 +15,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const { data: franchise, error: franchiseError } = await supabase
       .from('franchises')
       .select('*')
-      .eq('id', params.id)
+      .eq('id', id)
       .single()
     
     if (franchiseError || !franchise) {
@@ -25,7 +23,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     // Get performance data (reuse logic from performance endpoint)
-    const performanceResponse = await fetch(`${request.nextUrl.origin}/api/franchise/${params.id}/performance?months=${months}`)
+    const performanceResponse = await fetch(`${request.nextUrl.origin}/api/franchise/${id}/performance?months=${months}`)
     const performanceData = await performanceResponse.json()
     
     if (!performanceData.locations) {
@@ -40,9 +38,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     csvContent += `Commission Type,${franchise.commission_type}\n`
     
     if (franchise.commission_type === 'percentage') {
-      csvContent += `Commission Rate,${(franchise.commission_rate * 100).toFixed(1)}%\n`
+      csvContent += `Commission Rate,${((franchise.commission_rate ?? 0) * 100).toFixed(1)}%\n`
     } else {
-      csvContent += `Commission Amount,¥${(franchise.commission_fixed_amount / 100).toFixed(0)}/month\n`
+      csvContent += `Commission Amount,¥${((franchise.commission_fixed_amount ?? 0) / 100).toFixed(0)}/month\n`
     }
     
     csvContent += `Total Locations,${performanceData.locations.length}\n`
@@ -53,6 +51,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     csvContent += 'Franchise Monthly Summary\n'
     csvContent += 'Year,Month,Total Revenue (¥),Total Commission (¥),Total Sessions,Total Users,Active Locations\n'
     
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     performanceData.franchise_summary.forEach((monthData: any) => {
       const monthName = new Date(monthData.year, monthData.month - 1).toLocaleDateString('en-US', { 
         year: 'numeric', 
@@ -74,7 +73,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     csvContent += '\n\nLocation Performance Details\n'
     csvContent += 'Location Name,Address,Year,Month,Revenue (¥),Commission (¥),Sessions,Users,Hours Used\n'
     
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     performanceData.locations.forEach((location: any) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       location.monthly_data.forEach((monthData: any) => {
         const monthName = new Date(monthData.year, monthData.month - 1).toLocaleDateString('en-US', { 
           year: 'numeric', 
@@ -99,10 +100,15 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     csvContent += '\n\nLocation Summary (Total for Period)\n'
     csvContent += 'Location Name,Address,Total Revenue (¥),Total Commission (¥),Total Sessions,Total Hours\n'
     
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     performanceData.locations.forEach((location: any) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const totalRevenue = location.monthly_data.reduce((sum: number, data: any) => sum + (data.total_revenue_cents || 0), 0)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const totalCommission = location.monthly_data.reduce((sum: number, data: any) => sum + (data.commission_cents || 0), 0)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const totalSessions = location.monthly_data.reduce((sum: number, data: any) => sum + (data.total_sessions || 0), 0)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const totalHours = location.monthly_data.reduce((sum: number, data: any) => sum + (data.total_minutes_used || 0), 0) / 60
       
       csvContent += [

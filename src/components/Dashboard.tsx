@@ -19,6 +19,8 @@ import TimePeriodSelector from './dashboard/TimePeriodSelector'
 import { TabType } from './SidebarItems'
 import { useAuth } from './AuthWrapper'
 import { dashboardAnalytics, DashboardStats as StatsType, RecentActivity, TimePeriod } from '@/lib/dashboard-analytics-client'
+import Machines from './Machines'
+import CommandRunner from './Commands'
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<TabType>('overview')
@@ -65,6 +67,7 @@ export default function Dashboard() {
     if (profile && activeTab === 'overview') {
       loadDashboardData()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, timePeriod, activeTab])
 
   const renderContent = () => {
@@ -178,6 +181,10 @@ export default function Dashboard() {
         return <MembershipPlanManagement />
       case 'settings':
         return <SettingsManagement />
+      case 'machines':
+        return <Machines/>
+      case 'commands':
+        return <CommandRunner/>
       default:
         return null
     }

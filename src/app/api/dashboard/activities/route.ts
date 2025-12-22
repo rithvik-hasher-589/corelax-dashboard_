@@ -6,7 +6,7 @@ export interface RecentActivity {
   type: 'user_registration' | 'payment' | 'session_start' | 'session_end' | 'chair_maintenance'
   description: string
   timestamp: string
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 }
 
 export async function GET(request: NextRequest) {
@@ -48,20 +48,15 @@ export async function GET(request: NextRequest) {
       paymentQuery = paymentQuery.eq('location_id', locationId)
     }
 
-    // Get recent sessions
-    let sessionQuery = supabase
-      .from('sessions')
-      .select('id, status, start_time, end_time, profiles!inner(name)')
+    // Get recent sessions - join through location_visits to filter by location/franchise
+    // Note: We'll fetch more and filter in memory if needed
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sessionQuery = (createAdminClient as any)
+      .from('machine_sessions')
+      .select('id, status, start_time, end_time, profiles!inner(name), location_visits(location_id, locations(franchise_id))')
       .in('status', ['completed', 'active'])
       .order('start_time', { ascending: false })
-      .limit(4)
-
-    if (franchiseId) {
-      sessionQuery = sessionQuery.eq('franchise_id', franchiseId)
-    }
-    if (locationId) {
-      sessionQuery = sessionQuery.eq('location_id', locationId)
-    }
+      .limit(20) // Fetch more to filter if needed
 
     const [userResult, paymentResult, sessionResult] = await Promise.all([
       userQuery,
@@ -69,7 +64,22 @@ export async function GET(request: NextRequest) {
       sessionQuery
     ])
 
+    // Filter sessions by franchise/location if needed
+    let sessions = sessionResult.data || []
+    if (franchiseId || locationId) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      sessions = sessions.filter((session: any) => {
+        const visit = session.location_visits
+        if (!visit) return false
+        if (locationId && visit.location_id !== locationId) return false
+        if (franchiseId && visit.locations?.franchise_id !== franchiseId) return false
+        return true
+      })
+    }
+    sessions = sessions.slice(0, 4) // Limit to 4 after filtering
+
     // Process user registrations
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     userResult.data?.forEach((user: any) => {
       activities.push({
         id: `user_${user.user_id}`,
@@ -81,6 +91,7 @@ export async function GET(request: NextRequest) {
     })
 
     // Process payments
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     paymentResult.data?.forEach((payment: any) => {
       activities.push({
         id: `payment_${payment.id}`,
@@ -92,7 +103,8 @@ export async function GET(request: NextRequest) {
     })
 
     // Process sessions
-    sessionResult.data?.forEach((session: any) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    sessions.forEach((session: any) => {
       const isActive = session.status === 'active'
       activities.push({
         id: `session_${session.id}`,

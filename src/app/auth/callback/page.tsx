@@ -7,7 +7,7 @@ import { Loader2 } from 'lucide-react'
 
 export default function AuthCallback() {
   const router = useRouter()
-  const [isLoading, setIsLoading] = useState(true)
+  const [, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {

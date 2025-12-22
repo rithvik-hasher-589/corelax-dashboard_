@@ -1,4 +1,4 @@
-import { TimePeriod } from '@/types'
+import { TimePeriod } from '@/lib/dashboard-analytics-client'
 
 export interface FranchiseStats {
   totalFranchises: number

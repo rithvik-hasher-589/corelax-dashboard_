@@ -83,6 +83,7 @@ function getDateRanges(period: string) {
   return { startDate, previousStartDate }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getFranchiseCounts(supabase: any) {
   const { data, error } = await supabase
     .from('franchises')
@@ -100,6 +101,7 @@ async function getFranchiseCounts(supabase: any) {
     suspended: 0
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data.forEach((franchise: any) => {
     switch (franchise.status) {
       case 'active':
@@ -117,6 +119,7 @@ async function getFranchiseCounts(supabase: any) {
   return counts
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getTotalRevenue(supabase: any, startDate?: Date, endDate?: Date) {
   let query = supabase
     .from('payments')
@@ -138,9 +141,11 @@ async function getTotalRevenue(supabase: any, startDate?: Date, endDate?: Date) 
     return 0
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return data.reduce((sum: number, payment: any) => sum + payment.amount_cents, 0)
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getTotalUsers(supabase: any) {
   const { count, error } = await supabase
     .from('profiles')
@@ -155,9 +160,10 @@ async function getTotalUsers(supabase: any) {
   return count || 0
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getTotalSessions(supabase: any) {
   const { count, error } = await supabase
-    .from('sessions')
+    .from('machine_sessions')
     .select('id', { count: 'exact' })
 
   if (error) {
@@ -168,6 +174,7 @@ async function getTotalSessions(supabase: any) {
   return count || 0
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getNewFranchises(supabase: any, startDate: Date) {
   const { count, error } = await supabase
     .from('franchises')

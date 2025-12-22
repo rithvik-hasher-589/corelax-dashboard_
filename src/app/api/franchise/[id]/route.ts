@@ -2,14 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { FranchiseDetails, UpdateFranchiseRequest } from '@/lib/franchise-analytics-client'
 
-interface RouteParams {
-  params: {
-    id: string
-  }
-}
-
-export async function GET(request: NextRequest, { params }: RouteParams) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
+    const { id } = await params
     const supabase = await createClient()
 
     const { data: franchise, error: franchiseError } = await supabase
@@ -18,7 +16,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         *,
         locations (*)
       `)
-      .eq('id', params.id)
+      .eq('id', id)
       .single()
 
     if (franchiseError) {
@@ -26,14 +24,15 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Franchise not found' }, { status: 404 })
     }
 
-    const stats = await getFranchiseStats(supabase, params.id)
+    const stats = await getFranchiseStats(supabase, id)
 
     const result: FranchiseDetails = {
       ...franchise,
       status: franchise.status || 'active',
       created_at: franchise.created_at || new Date().toISOString(),
       updated_at: franchise.updated_at || new Date().toISOString(),
-      locations: franchise.locations || [],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      locations: (franchise.locations as any) || [],
       stats
     }
 
@@ -44,12 +43,16 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   }
 }
 
-export async function PUT(request: NextRequest, { params }: RouteParams) {
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
+    const { id } = await params
     const supabase = await createClient()
     const body: UpdateFranchiseRequest = await request.json()
 
-    const updateData: any = {}
+    const updateData: Record<string, unknown> = {}
     
     if (body.name !== undefined) updateData.name = body.name
     if (body.owner_name !== undefined) updateData.owner_name = body.owner_name
@@ -69,7 +72,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const { data: franchise, error: franchiseError } = await supabase
       .from('franchises')
       .update(updateData)
-      .eq('id', params.id)
+      .eq('id', id)
       .select(`
         *,
         locations (*)
@@ -81,14 +84,15 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Failed to update franchise' }, { status: 500 })
     }
 
-    const stats = await getFranchiseStats(supabase, params.id)
+    const stats = await getFranchiseStats(supabase, id)
 
     const result: FranchiseDetails = {
       ...franchise,
       status: franchise.status || 'active',
       created_at: franchise.created_at || new Date().toISOString(),
       updated_at: franchise.updated_at || new Date().toISOString(),
-      locations: franchise.locations || [],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      locations: (franchise.locations as any) || [],
       stats
     }
 
@@ -99,14 +103,18 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteParams) {
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
+    const { id } = await params
     const supabase = await createClient()
 
     const { error } = await supabase
       .from('franchises')
       .delete()
-      .eq('id', params.id)
+      .eq('id', id)
 
     if (error) {
       console.error('Error deleting franchise:', error)
@@ -120,6 +128,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getFranchiseStats(supabase: any, franchiseId: string) {
   const startOfMonth = new Date()
   startOfMonth.setDate(1)
@@ -139,7 +148,7 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
       .eq('status', 'completed'),
     
     supabase
-      .from('sessions')
+      .from('machine_sessions')
       .select('id', { count: 'exact' })
       .eq('franchise_id', franchiseId),
     
@@ -161,7 +170,9 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
     .eq('status', 'completed')
     .gte('created_at', startOfMonth.toISOString())
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const totalRevenue = revenueResult.data?.reduce((sum: number, payment: any) => sum + payment.amount_cents, 0) || 0
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const monthlyRevenue = monthlyRevenueResult.data?.reduce((sum: number, payment: any) => sum + payment.amount_cents, 0) || 0
   
   return {

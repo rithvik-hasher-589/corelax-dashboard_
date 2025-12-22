@@ -1,23 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 
-interface RouteParams {
-  params: {
-    id: string
-  }
-}
-
-export async function GET(request: NextRequest, { params }: RouteParams) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
+    const { id } = await params
     const supabase = createAdminClient
     const { searchParams } = new URL(request.url)
     const months = parseInt(searchParams.get('months') || '12')
     
     // Get franchise locations
-    const { data: locations, error: locationsError } = await supabase
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: locations, error: locationsError } = await (supabase as any)
       .from('locations')
       .select('id, name, address')
-      .eq('franchise_id', params.id)
+      .eq('franchise_id', id)
     
     if (locationsError) {
       console.error('Error fetching locations:', locationsError)
@@ -25,9 +24,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     // Get monthly performance for each location
-    const performancePromises = locations.map(async (location) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const performancePromises = (locations || []).map(async (location: any) => {
       // Get aggregated monthly data
-      const { data: monthlyData, error: monthlyError } = await supabase
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: monthlyData, error: monthlyError } = await (supabase as any)
         .from('monthly_performance')
         .select('*')
         .eq('location_id', location.id)
@@ -56,8 +57,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         .lt('created_at', startOfNextMonth.toISOString())
 
       // Current month sessions
-      const { data: currentSessions } = await supabase
-        .from('sessions')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: currentSessions } = await (supabase as any)
+        .from('machine_sessions')
         .select('id, user_id, duration_minutes')
         .eq('location_id', location.id)
         .gte('start_time', startOfMonth.toISOString())
@@ -65,10 +67,12 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
       // Calculate current month metrics
       const currentMonthRevenue = currentRevenue?.reduce((sum, payment) => sum + payment.amount_cents, 0) || 0
-      const currentMonthCommission = currentRevenue?.reduce((sum, payment) => sum + payment.commission_cents, 0) || 0
+      const currentMonthCommission = currentRevenue?.reduce((sum, payment) => sum + (payment.commission_cents ?? 0), 0) || 0
       const currentMonthSessions = currentSessions?.length || 0
-      const currentMonthUniqueUsers = new Set(currentSessions?.map(s => s.user_id)).size
-      const currentMonthMinutes = currentSessions?.reduce((sum, session) => sum + (session.duration_minutes || 0), 0) || 0
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const currentMonthUniqueUsers = new Set((currentSessions || []).map((s: any) => s.user_id)).size
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const currentMonthMinutes = (currentSessions || []).reduce((sum: number, session: any) => sum + (session.duration_minutes || 0), 0) || 0
 
       // Combine historical and current data
       const allData = [
@@ -84,7 +88,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
           is_current_month: true
         },
         // Historical months
-        ...(monthlyData || []).filter(data => 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ...(monthlyData || []).filter((data: any) => 
           !(data.year === currentYear && data.month === currentMonth)
         )
       ].slice(0, months)
@@ -100,9 +105,12 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const performanceData = await Promise.all(performancePromises)
 
     // Calculate franchise totals by month
-    const franchiseTotals = {}
-    performanceData.forEach(location => {
-      location.monthly_data.forEach(monthData => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const franchiseTotals: Record<string, any> = {}
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    performanceData.forEach((location: any) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      location.monthly_data.forEach((monthData: any) => {
         const key = `${monthData.year}-${monthData.month}`
         if (!franchiseTotals[key]) {
           franchiseTotals[key] = {
@@ -129,6 +137,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     // Convert franchiseTotals to array and calculate final unique users
     const franchiseSummary = Object.values(franchiseTotals)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .map((total: any) => ({
         year: total.year,
         month: total.month,
@@ -145,7 +154,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       })
 
     return NextResponse.json({
-      franchise_id: params.id,
+      franchise_id: id,
       locations: performanceData,
       franchise_summary: franchiseSummary,
       period_months: months
