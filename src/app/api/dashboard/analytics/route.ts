@@ -179,10 +179,21 @@ export async function GET(request: NextRequest) {
         }
 
         const hour = getJSTHour(session.start_time)
-        if (hourlyData[hour]) {
+        if (hour >= 0 && hour < 24 && hourlyData[hour]) {
           hourlyData[hour].count++
+        } else {
+          console.warn(`Analytics API: Invalid hour ${hour} for session ${session.start_time}`)
         }
       })
+
+      // Verify total count matches
+      const totalHourlySessions = hourlyData.reduce((sum, hour) => sum + hour.count, 0)
+      const nonZeroHours = hourlyData.filter(h => h.count > 0).map(h => `${h.label}: ${h.count}`)
+      console.log(`Analytics API: Hourly aggregation for ${dateStr}. Total: ${totalHourlySessions}, Non-zero hours:`, nonZeroHours.join(', '))
+      
+      if (machineType && machineType !== 'all') {
+        console.log(`Analytics API: Filtered by machine type: ${machineType}`)
+      }
 
       return NextResponse.json(hourlyData)
     }

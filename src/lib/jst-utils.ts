@@ -65,7 +65,13 @@ export function getJSTHour(isoTimestamp: string): number {
   const date = new Date(isoTimestamp)
   // Add 9 hours to convert to JST
   const jstDate = new Date(date.getTime() + 9 * 60 * 60 * 1000)
-  return jstDate.getUTCHours()
+  const hour = jstDate.getUTCHours()
+  // Ensure hour is within valid range
+  if (hour < 0 || hour >= 24) {
+    console.warn(`getJSTHour: Invalid hour ${hour} from timestamp ${isoTimestamp}`)
+    return Math.max(0, Math.min(23, hour))
+  }
+  return hour
 }
 
 /**

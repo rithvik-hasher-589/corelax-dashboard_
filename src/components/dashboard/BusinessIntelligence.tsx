@@ -67,6 +67,13 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
       await new Promise(resolve => setTimeout(resolve, 150))
       
       const data = await dashboardAnalytics.getHourlyAnalytics(date, franchiseId, locationId, machineType)
+      
+      // Verify data integrity
+      const totalFromData = data.reduce((sum: number, hour: HourlyAnalyticsData) => sum + hour.count, 0)
+      const nonZeroHours = data.filter((h: HourlyAnalyticsData) => h.count > 0)
+      console.log(`Hourly data loaded for ${date}: Total sessions: ${totalFromData}, Hours with sessions: ${nonZeroHours.length}`, 
+        nonZeroHours.map((h: HourlyAnalyticsData) => `${h.label}: ${h.count}`).join(', '))
+      
       setHourlyData(data)
       setSelectedDate(date)
       setSelectedDayName(dayName)
