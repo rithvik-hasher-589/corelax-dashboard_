@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 
 // Comprehensive verification endpoint to ensure data accuracy
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const supabase = createAdminClient
     const tableName = 'machine_sessions'
@@ -87,5 +87,6 @@ export async function GET(request: NextRequest) {
     }, { status: 500 })
   }
 }
+
 
 

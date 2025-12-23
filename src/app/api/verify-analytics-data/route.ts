@@ -7,7 +7,6 @@ export async function GET(request: NextRequest) {
   try {
     const supabase = createAdminClient
     const searchParams = request.nextUrl.searchParams
-    const machineType = searchParams.get('machineType') || 'all'
 
     // Get today's date range in JST
     const todayStart = getJSTStartOfDay()
@@ -152,5 +151,6 @@ export async function GET(request: NextRequest) {
     }, { status: 500 })
   }
 }
+
 
 

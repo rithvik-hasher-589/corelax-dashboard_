@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const supabase = createAdminClient
     const endDate = new Date()
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
 
     console.log(`VERIFY TOTAL: Period ${startDate.toISOString()} to ${endDate.toISOString()} has ${count} sessions. Error: ${error?.message || 'none'}`)
     return NextResponse.json({ startDate, endDate, count, error: error?.message })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'fatal' }, { status: 500 })
   }
 }

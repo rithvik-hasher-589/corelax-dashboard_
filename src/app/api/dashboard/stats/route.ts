@@ -160,7 +160,6 @@ async function getSessionsToday(supabase: any, franchiseId?: string, locationId?
     
     const yesterdayStart = new Date(todayStart)
     yesterdayStart.setTime(yesterdayStart.getTime() - (24 * 60 * 60 * 1000))
-    const yesterdayEnd = new Date(todayStart)
 
     // Note: machine_sessions doesn't have franchise_id/location_id directly
     // It has visit_id which links to location_visits → locations
