@@ -59,24 +59,36 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
 
   const loadHourlyData = async (date: string, dayName: string) => {
     try {
-      setLoading(true)
       setError(null)
+      // Smooth transition: set loading state but don't show overlay immediately
+      setLoading(true)
+      
+      // Small delay to allow smooth transition animation
+      await new Promise(resolve => setTimeout(resolve, 150))
+      
       const data = await dashboardAnalytics.getHourlyAnalytics(date, franchiseId, locationId, machineType)
       setHourlyData(data)
       setSelectedDate(date)
       setSelectedDayName(dayName)
-      setView('hourly')
+      
+      // Smooth view transition
+      setTimeout(() => {
+        setView('hourly')
+        setLoading(false)
+      }, 100)
     } catch (err) {
       console.error('Failed to load hourly analytics:', err)
       setError('Failed to load detailed usage')
-    } finally {
       setLoading(false)
     }
   }
 
   const handleBarClick = (data: any) => {
+    console.log('Bar clicked:', data)
     if (data && data.date) {
       loadHourlyData(data.date, data.day)
+    } else {
+      console.error('Invalid data structure on bar click:', data)
     }
   }
 
@@ -148,8 +160,11 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
       
       <CardContent className="pt-6 relative">
         {loading && (
-          <div className="absolute inset-0 bg-white/40 backdrop-blur-[1px] flex items-center justify-center z-10">
-            <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+          <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center z-10 transition-opacity duration-300 ease-in-out">
+            <div className="flex flex-col items-center space-y-3">
+              <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+              <p className="text-sm text-gray-600 font-medium">Loading analytics...</p>
+            </div>
           </div>
         )}
 
@@ -160,13 +175,14 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
           </div>
         )}
 
-        <div className="h-[320px] w-full mt-2">
+        <div className="h-[320px] w-full mt-2 transition-all duration-500 ease-in-out">
           <ResponsiveContainer width="100%" height="100%">
             {view === 'weekly' ? (
               <BarChart 
                 data={weeklyData} 
                 onClick={(e) => e && e.activePayload && handleBarClick(e.activePayload[0].payload)}
                 margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                className="transition-all duration-300"
               >
                 <defs>
                   <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
@@ -203,6 +219,7 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
                   radius={[6, 6, 0, 0]}
                   animationDuration={1200}
                   className="cursor-pointer"
+                  onClick={handleBarClick}
                 >
                   {weeklyData.map((entry, index) => (
                     <Cell 
@@ -217,6 +234,7 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
               <AreaChart 
                 data={hourlyData}
                 margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                className="transition-all duration-500 ease-in-out"
               >
                 <defs>
                   <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">

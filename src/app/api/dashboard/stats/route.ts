@@ -153,32 +153,36 @@ async function getRevenueStats(supabase: any, franchiseId?: string, locationId?:
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getSessionsToday(supabase: any, franchiseId?: string, locationId?: string) {
   try {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
+    // Use JST timezone for "today" calculation
+    const { getJSTStartOfDay, getJSTEndOfDay } = await import('@/lib/jst-utils')
+    const todayStart = getJSTStartOfDay()
+    const todayEnd = getJSTEndOfDay()
     
-    const yesterday = new Date(today)
-    yesterday.setDate(yesterday.getDate() - 1)
+    const yesterdayStart = new Date(todayStart)
+    yesterdayStart.setTime(yesterdayStart.getTime() - (24 * 60 * 60 * 1000))
+    const yesterdayEnd = new Date(todayStart)
 
     // Note: machine_sessions doesn't have franchise_id/location_id directly
     // It has visit_id which links to location_visits → locations
     // For now, we'll get all sessions and filter in memory if needed
     // TODO: Optimize with proper join query if performance becomes an issue
     
-    // Today's sessions
+    // Today's sessions (using JST)
     // use any-cast as `machine_sessions` may not exist in generated types
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const todayQuery = (supabase as any)
       .from('machine_sessions')
       .select('id, visit_id, location_visits(location_id, locations(franchise_id))', { count: 'exact' })
-      .gte('start_time', today.toISOString())
+      .gte('start_time', todayStart.toISOString())
+      .lte('start_time', todayEnd.toISOString())
 
-    // Yesterday's sessions
+    // Yesterday's sessions (using JST)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const yesterdayQuery = (supabase as any)
       .from('machine_sessions')
       .select('id, visit_id, location_visits(location_id, locations(franchise_id))', { count: 'exact' })
-      .gte('start_time', yesterday.toISOString())
-      .lt('start_time', today.toISOString())
+      .gte('start_time', yesterdayStart.toISOString())
+      .lt('start_time', todayStart.toISOString())
 
     const [todayResult, yesterdayResult] = await Promise.all([
       todayQuery,
@@ -215,14 +219,16 @@ async function getSessionsToday(supabase: any, franchiseId?: string, locationId?
     return { current, previousDay: previous, changePercent }
   } catch (error) {
     console.error('Error in getSessionsToday:', error)
-    // Fallback: just count all sessions without filtering
+    // Fallback: just count all sessions without filtering (using JST)
     try {
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
+      const { getJSTStartOfDay, getJSTEndOfDay } = await import('@/lib/jst-utils')
+      const todayStart = getJSTStartOfDay()
+      const todayEnd = getJSTEndOfDay()
       const { count } = await supabase
         .from('machine_sessions')
         .select('id', { count: 'exact' })
-        .gte('start_time', today.toISOString())
+        .gte('start_time', todayStart.toISOString())
+        .lte('start_time', todayEnd.toISOString())
       return { current: count || 0, previousDay: 0, changePercent: 0 }
     } catch {
       return { current: 0, previousDay: 0, changePercent: 0 }

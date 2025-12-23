@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { getJSTDateString } from '@/lib/jst-utils'
 // import { supabase } from '@/lib/supabase'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -213,9 +214,13 @@ const forceEndSession = async (sessionId: string) => {
   })
 
   const activeSessions = sessions.filter(s => s.status === 'active').length
-  const todaySessions = sessions.filter(s => 
-    new Date(s.start_time).toDateString() === new Date().toDateString()
-  ).length
+  
+  // Use JST for today's sessions calculation to match analytics
+  const todayJST = getJSTDateString(new Date().toISOString())
+  const todaySessions = sessions.filter(s => {
+    const sessionDateJST = getJSTDateString(s.start_time)
+    return sessionDateJST === todayJST
+  }).length
 
   if (loading) {
     return <div className="flex justify-center p-8">Loading sessions...</div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
-import { getJSTStartOfDay, getJSTEndOfDay, getJSTDateString, getJSTHour } from '@/lib/jst-utils'
+import { getJSTStartOfDay, getJSTEndOfDay, getJSTDateString, getJSTHour, getJSTDayName, parseJSTDateRange } from '@/lib/jst-utils'
 
 export async function GET(request: NextRequest) {
   try {
@@ -78,11 +78,11 @@ export async function GET(request: NextRequest) {
         const d = new Date(startDate)
         d.setTime(d.getTime() + (i * 24 * 60 * 60 * 1000))
         const dateKey = getJSTDateString(d.toISOString())
-        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-        const dayIndex = new Date(d).getUTCDay()
+        // Use getJSTDayName to get correct day name in JST
+        const dayName = getJSTDayName(dateKey)
         dailyData[dateKey] = {
           date: dateKey,
-          day: dayNames[dayIndex],
+          day: dayName,
           count: 0
         }
       }
@@ -113,9 +113,7 @@ export async function GET(request: NextRequest) {
       if (!dateStr) return NextResponse.json({ error: 'Date is required for hourly analytics' }, { status: 400 })
 
       // Parse date in JST and get start/end of day in UTC
-      const jstDate = new Date(dateStr + 'T00:00:00+09:00') // JST date
-      const start = getJSTStartOfDay(jstDate)
-      const end = getJSTEndOfDay(jstDate)
+      const { start, end } = parseJSTDateRange(dateStr)
 
       let query = (supabase as any)
         .from(tableName)
