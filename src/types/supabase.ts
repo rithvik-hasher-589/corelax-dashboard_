@@ -196,6 +196,56 @@ export type Database = {
           },
         ]
       }
+      location_visits: {
+        Row: {
+          created_at: string | null
+          duration_minutes: number | null
+          end_time: string | null
+          grace_period_ends_at: string | null
+          id: string
+          location_id: string
+          start_time: string
+          status: string | null
+          updated_at: string | null
+          user_id: string
+          visit_expires_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          duration_minutes?: number | null
+          end_time?: string | null
+          grace_period_ends_at?: string | null
+          id?: string
+          location_id: string
+          start_time: string
+          status?: string | null
+          updated_at?: string | null
+          user_id: string
+          visit_expires_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          duration_minutes?: number | null
+          end_time?: string | null
+          grace_period_ends_at?: string | null
+          id?: string
+          location_id?: string
+          start_time?: string
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string
+          visit_expires_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "location_visits_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       membership_plans: {
         Row: {
           created_at: string | null
