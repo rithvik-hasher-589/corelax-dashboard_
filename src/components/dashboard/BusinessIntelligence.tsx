@@ -33,10 +33,6 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
   const [error, setError] = useState<string | null>(null)
   const [machineType, setMachineType] = useState<string>('all')
 
-  useEffect(() => {
-    loadWeeklyData()
-  }, [franchiseId, locationId, machineType])
-
   const loadWeeklyData = async () => {
     try {
       setLoading(true)
@@ -57,6 +53,11 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
     }
   }
 
+  useEffect(() => {
+    loadWeeklyData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [franchiseId, locationId, machineType])
+
   const loadHourlyData = async (date: string, dayName: string) => {
     try {
       setError(null)
@@ -69,10 +70,10 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
       const data = await dashboardAnalytics.getHourlyAnalytics(date, franchiseId, locationId, machineType)
       
       // Verify data integrity
-      const totalFromData = data.reduce((sum: number, hour: HourlyAnalyticsData) => sum + hour.count, 0)
-      const nonZeroHours = data.filter((h: HourlyAnalyticsData) => h.count > 0)
+      const totalFromData = data.reduce((sum, hour) => sum + hour.count, 0)
+      const nonZeroHours = data.filter((h) => h.count > 0)
       console.log(`Hourly data loaded for ${date}: Total sessions: ${totalFromData}, Hours with sessions: ${nonZeroHours.length}`, 
-        nonZeroHours.map((h: HourlyAnalyticsData) => `${h.label}: ${h.count}`).join(', '))
+        nonZeroHours.map((h) => `${h.label}: ${h.count}`).join(', '))
       
       setHourlyData(data)
       setSelectedDate(date)
@@ -90,7 +91,7 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
     }
   }
 
-  const handleBarClick = (data: any) => {
+  const handleBarClick = (data: WeeklyAnalyticsData) => {
     console.log('Bar clicked:', data)
     if (data && data.date) {
       loadHourlyData(data.date, data.day)
@@ -187,7 +188,11 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
             {view === 'weekly' ? (
               <BarChart 
                 data={weeklyData} 
-                onClick={(e) => e && e.activePayload && handleBarClick(e.activePayload[0].payload)}
+                onClick={(e) => {
+                  if (e && 'activePayload' in e && e.activePayload && Array.isArray(e.activePayload) && e.activePayload[0]) {
+                    handleBarClick(e.activePayload[0].payload as WeeklyAnalyticsData)
+                  }
+                }}
                 margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
                 className="transition-all duration-300"
               >
@@ -226,7 +231,6 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
                   radius={[6, 6, 0, 0]}
                   animationDuration={1200}
                   className="cursor-pointer"
-                  onClick={handleBarClick}
                 >
                   {weeklyData.map((entry, index) => (
                     <Cell 

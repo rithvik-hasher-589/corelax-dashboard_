@@ -2,6 +2,29 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { getJSTStartOfDay, getJSTEndOfDay, getJSTDateString, getJSTHour, getJSTDayName, parseJSTDateRange } from '@/lib/jst-utils'
 
+// Type definitions for machine_sessions data
+interface MachineSessionRow {
+  start_time: string
+  machine_id: string | null
+  location_visits?: {
+    location_id: string
+    locations?: {
+      franchise_id: string
+    }
+  } | null
+}
+
+interface MachineRow {
+  id: string
+  machine_type: string
+}
+
+interface DailyData {
+  date: string
+  day: string
+  count: number
+}
+
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
@@ -22,7 +45,9 @@ export async function GET(request: NextRequest) {
       startDate.setTime(startDate.getTime() - (6 * 24 * 60 * 60 * 1000))
 
       // Fetch sessions for the period. We'll fetch machines separately for reliability.
-      let query = (supabase as any)
+      // Note: machine_sessions table is not in generated types, so we use type assertion on result
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const queryResult = await (supabase as any)
         .from(tableName)
         .select(`
           start_time,
@@ -33,9 +58,9 @@ export async function GET(request: NextRequest) {
           )
         `)
         .gte('start_time', startDate.toISOString())
-        .lte('start_time', endDate.toISOString())
+        .lte('start_time', endDate.toISOString()) as { data: MachineSessionRow[] | null; error: { message: string; code?: string } | null }
 
-      const { data, error } = await query
+      const { data, error } = queryResult
       if (error) {
         console.error('Analytics API: Error fetching weekly sessions:', error)
         throw error
@@ -44,36 +69,42 @@ export async function GET(request: NextRequest) {
       console.log(`Analytics API: Fetched ${data?.length || 0} sessions for weekly view (JST range: ${startDate.toISOString()} to ${endDate.toISOString()})`)
 
       // Fetch machines separately (more reliable than join)
-      const machineIds = [...new Set((data || []).map((row: any) => row.machine_id).filter(Boolean))]
+      const sessions = (data || []) as MachineSessionRow[]
+      const machineIds = [...new Set(sessions.map((row) => row.machine_id).filter((id): id is string => Boolean(id)))]
       const machineMap = new Map<string, { machine_type: string }>()
       
       if (machineIds.length > 0) {
         // Try machines table first, fallback to machines_test
         let machinesTableName = 'machines'
-        const { data: machines, error: machinesError } = await (supabase as any)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const machinesQueryResult = await (supabase as any)
           .from(machinesTableName)
           .select('id, machine_type')
-          .in('id', machineIds)
+          .in('id', machineIds) as { data: MachineRow[] | null; error: { message: string; code?: string } | null }
+        
+        const { data: machines, error: machinesError } = machinesQueryResult
         
         if (machinesError) {
           machinesTableName = 'machines_test'
-          const { data: machinesTest, error: machinesTestError } = await (supabase as any)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const machinesTestQueryResult = await (supabase as any)
             .from(machinesTableName)
             .select('id, machine_type')
-            .in('id', machineIds)
+            .in('id', machineIds) as { data: MachineRow[] | null; error: { message: string; code?: string } | null }
           
+          const { data: machinesTest, error: machinesTestError } = machinesTestQueryResult
           if (!machinesTestError && machinesTest) {
-            machinesTest.forEach((m: any) => machineMap.set(m.id, m))
+            machinesTest.forEach((m) => machineMap.set(m.id, { machine_type: m.machine_type }))
           }
         } else if (machines) {
-          machines.forEach((m: any) => machineMap.set(m.id, m))
+          machines.forEach((m) => machineMap.set(m.id, { machine_type: m.machine_type }))
         }
       }
 
       console.log(`Analytics API: Loaded ${machineMap.size} machines for filtering`)
 
       // Initialize daily buckets (using JST dates)
-      const dailyData: Record<string, { date: string, day: string, count: number }> = {}
+      const dailyData: Record<string, DailyData> = {}
       for (let i = 0; i < 7; i++) {
         const d = new Date(startDate)
         d.setTime(d.getTime() + (i * 24 * 60 * 60 * 1000))
@@ -88,9 +119,9 @@ export async function GET(request: NextRequest) {
       }
 
       // Filter and fill buckets
-      data?.forEach((session: any) => {
+      sessions.forEach((session) => {
         const visit = session.location_visits
-        const machine = machineMap.get(session.machine_id)
+        const machine = session.machine_id ? machineMap.get(session.machine_id) : undefined
         
         if (locationId && visit?.location_id !== locationId) return
         if (franchiseId && visit?.locations?.franchise_id !== franchiseId) return
@@ -115,7 +146,8 @@ export async function GET(request: NextRequest) {
       // Parse date in JST and get start/end of day in UTC
       const { start, end } = parseJSTDateRange(dateStr)
 
-      let query = (supabase as any)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const queryResult = await (supabase as any)
         .from(tableName)
         .select(`
           start_time,
@@ -126,37 +158,43 @@ export async function GET(request: NextRequest) {
           )
         `)
         .gte('start_time', start.toISOString())
-        .lte('start_time', end.toISOString())
+        .lte('start_time', end.toISOString()) as { data: MachineSessionRow[] | null; error: { message: string; code?: string } | null }
 
-      const { data, error } = await query
+      const { data, error } = queryResult
       if (error) {
         console.error('Analytics API: Error fetching hourly sessions:', error)
         throw error
       }
 
       // Fetch machines separately
-      const machineIds = [...new Set((data || []).map((row: any) => row.machine_id).filter(Boolean))]
-      const machineMap = new Map<string, { machine_type: string }>()
+      const hourlySessions = (data || []) as MachineSessionRow[]
+      const hourlyMachineIds = [...new Set(hourlySessions.map((row) => row.machine_id).filter((id): id is string => Boolean(id)))]
+      const hourlyMachineMap = new Map<string, { machine_type: string }>()
       
-      if (machineIds.length > 0) {
+      if (hourlyMachineIds.length > 0) {
         let machinesTableName = 'machines'
-        const { data: machines, error: machinesError } = await (supabase as any)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const machinesQueryResult = await (supabase as any)
           .from(machinesTableName)
           .select('id, machine_type')
-          .in('id', machineIds)
+          .in('id', hourlyMachineIds) as { data: MachineRow[] | null; error: { message: string; code?: string } | null }
+        
+        const { data: machines, error: machinesError } = machinesQueryResult
         
         if (machinesError) {
           machinesTableName = 'machines_test'
-          const { data: machinesTest, error: machinesTestError } = await (supabase as any)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const machinesTestQueryResult = await (supabase as any)
             .from(machinesTableName)
             .select('id, machine_type')
-            .in('id', machineIds)
+            .in('id', hourlyMachineIds) as { data: MachineRow[] | null; error: { message: string; code?: string } | null }
           
+          const { data: machinesTest, error: machinesTestError } = machinesTestQueryResult
           if (!machinesTestError && machinesTest) {
-            machinesTest.forEach((m: any) => machineMap.set(m.id, m))
+            machinesTest.forEach((m) => hourlyMachineMap.set(m.id, { machine_type: m.machine_type }))
           }
         } else if (machines) {
-          machines.forEach((m: any) => machineMap.set(m.id, m))
+          machines.forEach((m) => hourlyMachineMap.set(m.id, { machine_type: m.machine_type }))
         }
       }
 
@@ -168,9 +206,9 @@ export async function GET(request: NextRequest) {
       }))
 
       // Filter and fill buckets
-      data?.forEach((session: any) => {
+      hourlySessions.forEach((session) => {
         const visit = session.location_visits
-        const machine = machineMap.get(session.machine_id)
+        const machine = session.machine_id ? hourlyMachineMap.get(session.machine_id) : undefined
         
         if (locationId && visit?.location_id !== locationId) return
         if (franchiseId && visit?.locations?.franchise_id !== franchiseId) return

@@ -1,8 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 
+interface MachineSessionRow {
+  start_time: string
+}
+
 // Comprehensive verification endpoint to ensure data accuracy
-export async function GET(_request: NextRequest) {
+export async function GET() {
   try {
     const supabase = createAdminClient
     const tableName = 'machine_sessions'
@@ -15,18 +19,24 @@ export async function GET(_request: NextRequest) {
     startDate.setHours(0, 0, 0, 0)
 
     // Step 1: Get RAW count from database (no joins, just count)
-    const { count: rawCount, error: countError } = await (supabase as any)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const countQueryResult = await (supabase as any)
       .from(tableName)
       .select('*', { count: 'exact', head: true })
       .gte('start_time', startDate.toISOString())
-      .lte('start_time', endDate.toISOString())
+      .lte('start_time', endDate.toISOString()) as { count: number | null; error: { message: string } | null }
+
+    const { count: rawCount, error: countError } = countQueryResult
 
     // Step 2: Get all sessions with their start_time (same query as analytics API)
-    const { data: allSessions, error: sessionsError } = await (supabase as any)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sessionsQueryResult = await (supabase as any)
       .from(tableName)
       .select('start_time')
       .gte('start_time', startDate.toISOString())
-      .lte('start_time', endDate.toISOString())
+      .lte('start_time', endDate.toISOString()) as { data: MachineSessionRow[] | null; error: { message: string } | null }
+
+    const { data: allSessions, error: sessionsError } = sessionsQueryResult
 
     // Step 3: Manual aggregation (same logic as analytics API)
     const dailyBuckets: Record<string, number> = {}
@@ -37,7 +47,7 @@ export async function GET(_request: NextRequest) {
       dailyBuckets[dateKey] = 0
     }
 
-    allSessions?.forEach((session: any) => {
+    allSessions?.forEach((session) => {
       const dateKey = session.start_time.split('T')[0]
       if (dailyBuckets[dateKey] !== undefined) {
         dailyBuckets[dateKey]++
@@ -51,11 +61,14 @@ export async function GET(_request: NextRequest) {
     const mondayDate = '2025-12-15'
     const mondayStart = new Date(mondayDate + 'T00:00:00Z')
     const mondayEnd = new Date(mondayDate + 'T23:59:59Z')
-    const { count: mondayCount } = await (supabase as any)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const mondayQueryResult = await (supabase as any)
       .from(tableName)
       .select('*', { count: 'exact', head: true })
       .gte('start_time', mondayStart.toISOString())
-      .lte('start_time', mondayEnd.toISOString())
+      .lte('start_time', mondayEnd.toISOString()) as { count: number | null }
+
+    const { count: mondayCount } = mondayQueryResult
 
     return NextResponse.json({
       verification: {
@@ -87,6 +100,3 @@ export async function GET(_request: NextRequest) {
     }, { status: 500 })
   }
 }
-
-
-

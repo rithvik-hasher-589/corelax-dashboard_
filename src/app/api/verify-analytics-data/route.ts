@@ -1,26 +1,46 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { getJSTStartOfDay, getJSTEndOfDay, getJSTDateString } from '@/lib/jst-utils'
 
+interface MachineSessionRow {
+  id: string
+  start_time: string
+  machine_id: string | null
+  machines?: {
+    machine_type: string
+  } | Array<{ machine_type: string }> | null
+}
+
+interface WeeklySessionRow {
+  start_time: string
+  machine_id: string | null
+  machines?: {
+    machine_type: string
+  } | Array<{ machine_type: string }> | null
+}
+
 // Comprehensive data verification endpoint
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const supabase = createAdminClient
-    const searchParams = request.nextUrl.searchParams
 
     // Get today's date range in JST
     const todayStart = getJSTStartOfDay()
     const todayEnd = getJSTEndOfDay()
 
     // Step 1: Get raw count from machine_sessions for today (JST)
-    const { count: rawCountToday, error: countError } = await (supabase as any)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const countQueryResult = await (supabase as any)
       .from('machine_sessions')
       .select('*', { count: 'exact', head: true })
       .gte('start_time', todayStart.toISOString())
-      .lte('start_time', todayEnd.toISOString())
+      .lte('start_time', todayEnd.toISOString()) as { count: number | null; error: { message: string } | null }
+
+    const { count: rawCountToday, error: countError } = countQueryResult
 
     // Step 2: Get all sessions with machine details for today
-    const { data: sessionsWithMachines, error: sessionsError } = await (supabase as any)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sessionsQueryResult = await (supabase as any)
       .from('machine_sessions')
       .select(`
         id,
@@ -29,26 +49,30 @@ export async function GET(request: NextRequest) {
         machines(machine_type)
       `)
       .gte('start_time', todayStart.toISOString())
-      .lte('start_time', todayEnd.toISOString())
+      .lte('start_time', todayEnd.toISOString()) as { data: MachineSessionRow[] | null; error: { message: string } | null }
+
+    const { data: sessionsWithMachines, error: sessionsError } = sessionsQueryResult
 
     // Step 3: Verify machines table name by trying both
     let machinesTableName = 'machines'
-    const { error: machinesTestError } = await (supabase as any)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const machinesTestResult = await (supabase as any)
       .from('machines')
       .select('id')
-      .limit(1)
+      .limit(1) as { error: { message: string } | null }
     
-    if (machinesTestError) {
+    if (machinesTestResult.error) {
       machinesTableName = 'machines_test'
-      const { error: machinesTestError2 } = await (supabase as any)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const machinesTestResult2 = await (supabase as any)
         .from('machines_test')
         .select('id')
-        .limit(1)
-      if (machinesTestError2) {
+        .limit(1) as { error: { message: string } | null }
+      if (machinesTestResult2.error) {
         return NextResponse.json({ 
           error: 'Cannot find machines table',
-          machinesError: machinesTestError.message,
-          machinesTestError: machinesTestError2.message
+          machinesError: machinesTestResult.error.message,
+          machinesTestError: machinesTestResult2.error.message
         }, { status: 500 })
       }
     }
@@ -63,7 +87,7 @@ export async function GET(request: NextRequest) {
       no_machine: 0
     }
 
-    allSessions.forEach((session: any) => {
+    allSessions.forEach((session) => {
       const machine = Array.isArray(session.machines) ? session.machines[0] : session.machines
       if (!machine) {
         sessionsByType.no_machine++
@@ -84,7 +108,8 @@ export async function GET(request: NextRequest) {
     const startDate = getJSTStartOfDay()
     startDate.setTime(startDate.getTime() - (6 * 24 * 60 * 60 * 1000))
 
-    const { data: weeklySessions, error: weeklyError } = await (supabase as any)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const weeklyQueryResult = await (supabase as any)
       .from('machine_sessions')
       .select(`
         start_time,
@@ -92,11 +117,13 @@ export async function GET(request: NextRequest) {
         machines(machine_type)
       `)
       .gte('start_time', startDate.toISOString())
-      .lte('start_time', endDate.toISOString())
+      .lte('start_time', endDate.toISOString()) as { data: WeeklySessionRow[] | null; error: { message: string } | null }
+
+    const { data: weeklySessions, error: weeklyError } = weeklyQueryResult
 
     // Step 6: Aggregate weekly data
     const weeklyByDay: Record<string, { all: number, massage_chair: number, oxygen_capsule: number }> = {}
-    weeklySessions?.forEach((session: any) => {
+    weeklySessions?.forEach((session) => {
       const dateKey = getJSTDateString(session.start_time)
       if (!weeklyByDay[dateKey]) {
         weeklyByDay[dateKey] = { all: 0, massage_chair: 0, oxygen_capsule: 0 }
@@ -126,7 +153,7 @@ export async function GET(request: NextRequest) {
         machinesTable: machinesTableName,
         todayBreakdown: {
           byType: sessionsByType,
-          sampleSessions: allSessions.slice(0, 5).map((s: any) => ({
+          sampleSessions: allSessions.slice(0, 5).map((s) => ({
             id: s.id,
             start_time: s.start_time,
             machine_id: s.machine_id,
@@ -151,6 +178,3 @@ export async function GET(request: NextRequest) {
     }, { status: 500 })
   }
 }
-
-
-
