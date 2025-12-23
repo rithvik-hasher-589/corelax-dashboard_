@@ -15,6 +15,7 @@ import {
 } from 'recharts'
 import { ArrowLeft, BarChart3, Clock, Loader2, Info } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { dashboardAnalytics, WeeklyAnalyticsData, HourlyAnalyticsData } from '@/lib/dashboard-analytics-client'
 
 interface BusinessIntelligenceProps {
@@ -30,16 +31,23 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
   const [hourlyData, setHourlyData] = useState<HourlyAnalyticsData[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [machineType, setMachineType] = useState<string>('all')
 
   useEffect(() => {
     loadWeeklyData()
-  }, [franchiseId, locationId])
+  }, [franchiseId, locationId, machineType])
 
   const loadWeeklyData = async () => {
     try {
       setLoading(true)
       setError(null)
-      const data = await dashboardAnalytics.getWeeklyAnalytics(franchiseId, locationId)
+      // Reset to weekly view when filter changes
+      if (view === 'hourly') {
+        setView('weekly')
+        setSelectedDate(null)
+        setSelectedDayName(null)
+      }
+      const data = await dashboardAnalytics.getWeeklyAnalytics(franchiseId, locationId, machineType)
       setWeeklyData(data)
     } catch (err) {
       console.error('Failed to load weekly analytics:', err)
@@ -53,7 +61,7 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
     try {
       setLoading(true)
       setError(null)
-      const data = await dashboardAnalytics.getHourlyAnalytics(date, franchiseId, locationId)
+      const data = await dashboardAnalytics.getHourlyAnalytics(date, franchiseId, locationId, machineType)
       setHourlyData(data)
       setSelectedDate(date)
       setSelectedDayName(dayName)
@@ -121,7 +129,17 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
             </div>
           </div>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-3">
+          <Select value={machineType} onValueChange={setMachineType}>
+            <SelectTrigger className="w-[180px] bg-white border-gray-200">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Machines</SelectItem>
+              <SelectItem value="massage_chair">Massage Chairs</SelectItem>
+              <SelectItem value="oxygen_capsule">Oxygen Chambers</SelectItem>
+            </SelectContent>
+          </Select>
           <span className="text-xs font-medium text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
             Real-time
           </span>
@@ -270,6 +288,11 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
             <p className="text-[10px] text-gray-400 max-w-[180px] leading-relaxed text-right font-medium">
               Data is calculated in real-time from active and completed store sessions.
             </p>
+            {machineType !== 'all' && (
+              <p className="text-[10px] text-blue-600 mt-1 font-semibold text-right">
+                Filtered: {machineType === 'massage_chair' ? 'Massage Chairs' : 'Oxygen Chambers'}
+              </p>
+            )}
           </div>
         </div>
       </CardContent>

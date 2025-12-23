@@ -75,11 +75,12 @@ export class DashboardAnalyticsClient {
     }
   }
 
-  async getWeeklyAnalytics(franchiseId?: string, locationId?: string): Promise<WeeklyAnalyticsData[]> {
+  async getWeeklyAnalytics(franchiseId?: string, locationId?: string, machineType?: string): Promise<WeeklyAnalyticsData[]> {
     const params = new URLSearchParams()
     params.set('type', 'weekly')
     if (franchiseId) params.set('franchiseId', franchiseId)
     if (locationId) params.set('locationId', locationId)
+    if (machineType) params.set('machineType', machineType)
 
     try {
       const response = await fetch(`/api/dashboard/analytics?${params.toString()}`)
@@ -91,12 +92,13 @@ export class DashboardAnalyticsClient {
     }
   }
 
-  async getHourlyAnalytics(date: string, franchiseId?: string, locationId?: string): Promise<HourlyAnalyticsData[]> {
+  async getHourlyAnalytics(date: string, franchiseId?: string, locationId?: string, machineType?: string): Promise<HourlyAnalyticsData[]> {
     const params = new URLSearchParams()
     params.set('type', 'hourly')
     params.set('date', date)
     if (franchiseId) params.set('franchiseId', franchiseId)
     if (locationId) params.set('locationId', locationId)
+    if (machineType) params.set('machineType', machineType)
 
     try {
       const response = await fetch(`/api/dashboard/analytics?${params.toString()}`)

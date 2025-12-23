@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
+import { getJSTStartOfDay, getJSTEndOfDay, getJSTDateString, getJSTHour } from '@/lib/jst-utils'
 
 export async function GET(request: NextRequest) {
   try {
@@ -7,24 +8,25 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get('type') // 'weekly' or 'hourly'
     const franchiseId = searchParams.get('franchiseId') || undefined
     const locationId = searchParams.get('locationId') || undefined
+    const machineType = searchParams.get('machineType') || 'all' // 'all', 'massage_chair', 'oxygen_capsule'
     const dateStr = searchParams.get('date') // YYYY-MM-DD for hourly drill-down
 
     const supabase = createAdminClient
     const tableName = 'machine_sessions'
 
     if (type === 'weekly') {
-      // Get the last 7 days including today
-      const endDate = new Date()
-      endDate.setHours(23, 59, 59, 999)
-      const startDate = new Date()
-      startDate.setDate(startDate.getDate() - 6)
-      startDate.setHours(0, 0, 0, 0)
+      // Get the last 7 days including today (using JST - Japan Standard Time)
+      const endDate = getJSTEndOfDay() // End of today in JST (converted to UTC for query)
+      const startDate = getJSTStartOfDay()
+      // Subtract 6 days to get 7 days total
+      startDate.setTime(startDate.getTime() - (6 * 24 * 60 * 60 * 1000))
 
-      // Fetch sessions for the period. We join with location_visits to filter by franchise/location if needed.
+      // Fetch sessions for the period. We'll fetch machines separately for reliability.
       let query = (supabase as any)
         .from(tableName)
         .select(`
           start_time,
+          machine_id,
           location_visits(
             location_id,
             locations(franchise_id)
@@ -34,17 +36,53 @@ export async function GET(request: NextRequest) {
         .lte('start_time', endDate.toISOString())
 
       const { data, error } = await query
-      if (error) throw error
+      if (error) {
+        console.error('Analytics API: Error fetching weekly sessions:', error)
+        throw error
+      }
 
-      // Initialize daily buckets
+      console.log(`Analytics API: Fetched ${data?.length || 0} sessions for weekly view (JST range: ${startDate.toISOString()} to ${endDate.toISOString()})`)
+
+      // Fetch machines separately (more reliable than join)
+      const machineIds = [...new Set((data || []).map((row: any) => row.machine_id).filter(Boolean))]
+      const machineMap = new Map<string, { machine_type: string }>()
+      
+      if (machineIds.length > 0) {
+        // Try machines table first, fallback to machines_test
+        let machinesTableName = 'machines'
+        const { data: machines, error: machinesError } = await (supabase as any)
+          .from(machinesTableName)
+          .select('id, machine_type')
+          .in('id', machineIds)
+        
+        if (machinesError) {
+          machinesTableName = 'machines_test'
+          const { data: machinesTest, error: machinesTestError } = await (supabase as any)
+            .from(machinesTableName)
+            .select('id, machine_type')
+            .in('id', machineIds)
+          
+          if (!machinesTestError && machinesTest) {
+            machinesTest.forEach((m: any) => machineMap.set(m.id, m))
+          }
+        } else if (machines) {
+          machines.forEach((m: any) => machineMap.set(m.id, m))
+        }
+      }
+
+      console.log(`Analytics API: Loaded ${machineMap.size} machines for filtering`)
+
+      // Initialize daily buckets (using JST dates)
       const dailyData: Record<string, { date: string, day: string, count: number }> = {}
       for (let i = 0; i < 7; i++) {
         const d = new Date(startDate)
-        d.setDate(d.getDate() + i)
-        const dateKey = d.toISOString().split('T')[0]
+        d.setTime(d.getTime() + (i * 24 * 60 * 60 * 1000))
+        const dateKey = getJSTDateString(d.toISOString())
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+        const dayIndex = new Date(d).getUTCDay()
         dailyData[dateKey] = {
           date: dateKey,
-          day: d.toLocaleDateString('en-US', { weekday: 'short' }),
+          day: dayNames[dayIndex],
           count: 0
         }
       }
@@ -52,30 +90,38 @@ export async function GET(request: NextRequest) {
       // Filter and fill buckets
       data?.forEach((session: any) => {
         const visit = session.location_visits
+        const machine = machineMap.get(session.machine_id)
+        
         if (locationId && visit?.location_id !== locationId) return
         if (franchiseId && visit?.locations?.franchise_id !== franchiseId) return
+        if (machineType && machineType !== 'all') {
+          if (!machine || machine.machine_type !== machineType) return
+        }
 
-        const dateKey = session.start_time.split('T')[0]
+        const dateKey = getJSTDateString(session.start_time)
         if (dailyData[dateKey]) {
           dailyData[dateKey].count++
         }
       })
 
-      return NextResponse.json(Object.values(dailyData))
+      const result = Object.values(dailyData)
+      console.log(`Analytics API: Weekly aggregation complete. Total sessions: ${result.reduce((acc, curr) => acc + curr.count, 0)}`)
+      return NextResponse.json(result)
     } 
     
     if (type === 'hourly') {
       if (!dateStr) return NextResponse.json({ error: 'Date is required for hourly analytics' }, { status: 400 })
 
-      const start = new Date(dateStr)
-      start.setHours(0, 0, 0, 0)
-      const end = new Date(dateStr)
-      end.setHours(23, 59, 59, 999)
+      // Parse date in JST and get start/end of day in UTC
+      const jstDate = new Date(dateStr + 'T00:00:00+09:00') // JST date
+      const start = getJSTStartOfDay(jstDate)
+      const end = getJSTEndOfDay(jstDate)
 
       let query = (supabase as any)
         .from(tableName)
         .select(`
           start_time,
+          machine_id,
           location_visits(
             location_id,
             locations(franchise_id)
@@ -85,9 +131,38 @@ export async function GET(request: NextRequest) {
         .lte('start_time', end.toISOString())
 
       const { data, error } = await query
-      if (error) throw error
+      if (error) {
+        console.error('Analytics API: Error fetching hourly sessions:', error)
+        throw error
+      }
 
-      // Initialize hourly buckets (0-23)
+      // Fetch machines separately
+      const machineIds = [...new Set((data || []).map((row: any) => row.machine_id).filter(Boolean))]
+      const machineMap = new Map<string, { machine_type: string }>()
+      
+      if (machineIds.length > 0) {
+        let machinesTableName = 'machines'
+        const { data: machines, error: machinesError } = await (supabase as any)
+          .from(machinesTableName)
+          .select('id, machine_type')
+          .in('id', machineIds)
+        
+        if (machinesError) {
+          machinesTableName = 'machines_test'
+          const { data: machinesTest, error: machinesTestError } = await (supabase as any)
+            .from(machinesTableName)
+            .select('id, machine_type')
+            .in('id', machineIds)
+          
+          if (!machinesTestError && machinesTest) {
+            machinesTest.forEach((m: any) => machineMap.set(m.id, m))
+          }
+        } else if (machines) {
+          machines.forEach((m: any) => machineMap.set(m.id, m))
+        }
+      }
+
+      // Initialize hourly buckets (0-23) in JST
       const hourlyData = Array.from({ length: 24 }, (_, i) => ({
         hour: i,
         label: `${i}:00`,
@@ -97,10 +172,15 @@ export async function GET(request: NextRequest) {
       // Filter and fill buckets
       data?.forEach((session: any) => {
         const visit = session.location_visits
+        const machine = machineMap.get(session.machine_id)
+        
         if (locationId && visit?.location_id !== locationId) return
         if (franchiseId && visit?.locations?.franchise_id !== franchiseId) return
+        if (machineType && machineType !== 'all') {
+          if (!machine || machine.machine_type !== machineType) return
+        }
 
-        const hour = new Date(session.start_time).getHours()
+        const hour = getJSTHour(session.start_time)
         if (hourlyData[hour]) {
           hourlyData[hour].count++
         }
