@@ -188,9 +188,12 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
             {view === 'weekly' ? (
               <BarChart 
                 data={weeklyData} 
-                onClick={(e) => {
-                  if (e && 'activePayload' in e && e.activePayload && Array.isArray(e.activePayload) && e.activePayload[0]) {
-                    handleBarClick(e.activePayload[0].payload as WeeklyAnalyticsData)
+                onClick={(e: unknown) => {
+                  // Recharts click event structure
+                  const event = e as { activePayload?: Array<{ payload: WeeklyAnalyticsData }> }
+                  if (event?.activePayload && event.activePayload.length > 0) {
+                    const clickedData = event.activePayload[0].payload
+                    handleBarClick(clickedData)
                   }
                 }}
                 margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
@@ -231,6 +234,13 @@ export default function BusinessIntelligence({ franchiseId, locationId }: Busine
                   radius={[6, 6, 0, 0]}
                   animationDuration={1200}
                   className="cursor-pointer"
+                  onClick={(data: unknown) => {
+                    // Bar onClick receives BarRectangleItem, extract payload
+                    const barItem = data as { payload?: WeeklyAnalyticsData }
+                    if (barItem?.payload && barItem.payload.date) {
+                      handleBarClick(barItem.payload)
+                    }
+                  }}
                 >
                   {weeklyData.map((entry, index) => (
                     <Cell 
