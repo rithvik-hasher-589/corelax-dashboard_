@@ -5,8 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DashboardStats as StatsType, TimePeriod } from '@/lib/dashboard-analytics-client'
 import { useEffect, useState } from 'react'
 import { getUsers } from '@/lib/users'
+import { error } from 'console'
 import { getPayments } from '@/lib/payments'
 import { Payment } from '@/types'
+import { set } from 'zod'
 
 interface DashboardStatsProps {
   stats: StatsType | null
@@ -27,11 +29,12 @@ interface Session {
   profiles?: { name: string; email: string }
   machines?: { chair_number?: number; chair_type?: string; machine_number?: number }
 }
-export default function DashboardStats({ stats, selectedPeriod }: DashboardStatsProps) {
+export default function DashboardStats({ stats, loading, selectedPeriod }: DashboardStatsProps) {
   const [users,setUsers] = useState<number>(0);
   const[revenue,setRevenue] = useState<number>(0);
   
   const[sessionsToday,setSessionsToday] = useState<number>(0);
+  const[chairUtilization,setChairUtilization] = useState<{occupied:number; total:number; percentage:number}>({occupied:0,total:0,percentage:0});
   // if (loading) {
   //   return (
   //     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -80,7 +83,6 @@ export default function DashboardStats({ stats, selectedPeriod }: DashboardStats
     const data = await response.json();
     const sessions: Session[] = data.sessions;
   
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const todaySessions = sessions.filter((s:any) => 
     new Date(s.start_time).toDateString() === new Date().toDateString()
   ).length;

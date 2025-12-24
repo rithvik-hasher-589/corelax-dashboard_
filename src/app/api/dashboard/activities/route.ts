@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 export interface RecentActivity {
   id: string
@@ -50,7 +51,6 @@ export async function GET(request: NextRequest) {
 
     // Get recent sessions - join through location_visits to filter by location/franchise
     // Note: We'll fetch more and filter in memory if needed
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sessionQuery = (createAdminClient as any)
       .from('machine_sessions')
       .select('id, status, start_time, end_time, profiles!inner(name), location_visits(location_id, locations(franchise_id))')

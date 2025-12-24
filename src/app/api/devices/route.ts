@@ -1,6 +1,7 @@
 // app/api/devices/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,8 +17,7 @@ export async function POST(req: NextRequest) {
 
     // Upsert-like behavior: try insert, if unique constraint (23505) return existing device
     // Supabase JS has upsert, but using insert + handling duplicate key is fine.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from('devices')
       .insert({
         // Do not set `id` with a non-UUID string; let DB default generate UUID
@@ -30,8 +30,7 @@ export async function POST(req: NextRequest) {
     if (error) {
       // Unique violation -> fetch existing device and return it
       if (error?.code === '23505' || /unique/i.test(error.message || '')) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { data: existing, error: fetchErr } = await (supabase as any)
+        const { data: existing, error: fetchErr } = await supabase
           .from('devices')
           .select('*')
           .eq('device_id', device_id)
