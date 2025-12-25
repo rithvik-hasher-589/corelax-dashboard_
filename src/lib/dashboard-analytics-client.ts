@@ -28,7 +28,6 @@ export interface RecentActivity {
   type: 'user_registration' | 'payment' | 'session_start' | 'session_end' | 'chair_maintenance'
   description: string
   timestamp: string
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   metadata?: Record<string, any>
 }
 
@@ -68,7 +67,6 @@ export class DashboardAnalyticsClient {
         throw new Error(`Failed to fetch dashboard stats: ${response.status} ${bodyText}`)
       }
       return await response.json()
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       // Network or parsing errors
       throw new Error(`Network error fetching dashboard stats: ${err?.message || String(err)}`)
@@ -133,7 +131,6 @@ export class DashboardAnalyticsClient {
         throw new Error(`Failed to fetch recent activities: ${response.status} ${bodyText}`)
       }
       return await response.json()
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       throw new Error(`Network error fetching recent activities: ${err?.message || String(err)}`)
     }

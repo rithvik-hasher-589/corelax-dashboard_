@@ -1,7 +1,7 @@
 'use client'
 
 import { FC } from 'react'
-import { Users, CreditCard, Settings, Home, Armchair, Clock, MapPin, Crown, Building2, Terminal } from 'lucide-react'
+import { Users, CreditCard, Settings, Home, Armchair, Clock, MapPin, Crown, Building2, Terminal, Monitor, Bell } from 'lucide-react'
 import { useAuth } from './AuthWrapper'
 import { UserRole } from '@/types'
 
@@ -11,7 +11,7 @@ interface SidebarItemsProps {
   setActiveTab: (tab: TabType) => void
 }
 
-export type TabType = 'overview' | 'franchises' | 'users' | 'payments' | 'chairs' | 'sessions' | 'locations' | 'membership-plans' | 'settings' | 'machines' | 'commands'
+export type TabType = 'overview' | 'franchises' | 'users' | 'payments' | 'chairs' | 'sessions' | 'locations' | 'membership-plans' | 'settings' | 'machines' | 'commands' | 'monitoring' | 'notifications'
 
 const getSidebarItemsForRole = (role: UserRole) => {
   const baseItems = [
@@ -31,6 +31,8 @@ const getSidebarItemsForRole = (role: UserRole) => {
         { name: 'Machines', icon: Armchair, id: 'machines' as TabType },
         { name: 'Settings', icon: Settings, id: 'settings' as TabType },
         { name: 'Commands', icon: Terminal, id: 'commands' as TabType },
+        // { name: 'Monitoring', icon: Monitor, id: 'monitoring' as TabType },
+        { name:'Notifications', icon: Bell, id: 'notifications' as TabType },
       ]
     
     case 'franchisee':
@@ -43,6 +45,7 @@ const getSidebarItemsForRole = (role: UserRole) => {
         { name: 'Locations', icon: MapPin, id: 'locations' as TabType },
         { name: 'Settings', icon: Settings, id: 'settings' as TabType },
         { name: 'Commands', icon: Terminal, id: 'commands' as TabType },
+
       ]
     
     case 'staff':
