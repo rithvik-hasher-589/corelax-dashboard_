@@ -18,9 +18,13 @@ const Sidebar: FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen, activeTab, set
     <div className={`${sidebarOpen ? 'w-64' : 'w-16'} bg-white shadow-lg transition-all duration-300 h-screen flex flex-col`}>
       <div className="p-4">
         <div className="flex items-center justify-between">
-          <h1 className={`font-bold text-xl text-gray-800 ${!sidebarOpen && 'hidden'}`}>
-            Corelax
-          </h1>
+          <div className={`flex items-center ${!sidebarOpen && 'hidden'}`}>
+            <img 
+              src="/assets/corelax_text.png" 
+              alt="Corelax" 
+              className="h-8 object-contain"
+            />
+          </div>
           <Button
             variant="ghost"
             size="sm"

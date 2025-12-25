@@ -16,6 +16,48 @@ type CreateNotificationBody = {
 }
 
 /**
+ * GET /api/notifications
+ * Fetch all notifications from the database
+ */
+export async function GET() {
+  try {
+    const supabase = createAdminClient
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: notifications, error } = await (supabase as any)
+      .from('notifications')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100)
+
+    if (error) {
+      console.error('Error fetching notifications:', error)
+      return NextResponse.json(
+        {
+          error: 'Failed to fetch notifications',
+          details: error.message,
+        },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({
+      success: true,
+      notifications: notifications || [],
+    })
+  } catch (err) {
+    console.error('Unexpected error in GET /api/notifications:', err)
+    return NextResponse.json(
+      {
+        error: 'Unexpected server error',
+        details: err instanceof Error ? err.message : 'Unknown error',
+      },
+      { status: 500 }
+    )
+  }
+}
+
+/**
  * POST /api/notifications
  */
 export async function POST(req: Request) {

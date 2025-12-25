@@ -15,7 +15,11 @@ interface MobileSidebarProps {
 const MobileSidebar: FC<MobileSidebarProps> = ({ activeTab, setActiveTab }) => {
   return (
     <div className="md:hidden p-4 h-16 flex items-center justify-between shadow-sm bg-white">
-      <h1 className="font-bold text-xl text-gray-800">Corelax</h1>
+      <img 
+        src="/assets/corelax_text.png" 
+        alt="Corelax" 
+        className="h-8 object-contain"
+      />
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
@@ -25,7 +29,11 @@ const MobileSidebar: FC<MobileSidebarProps> = ({ activeTab, setActiveTab }) => {
         <SheetContent side="left" className="p-0 w-64">
           <div className="h-screen flex flex-col bg-white">
             <div className="p-4">
-              <h1 className="font-bold text-xl text-gray-800">Corelax</h1>
+              <img 
+                src="/assets/corelax_text.png" 
+                alt="Corelax" 
+                className="h-8 object-contain"
+              />
             </div>
             <SidebarItems 
               sidebarOpen={true} 
