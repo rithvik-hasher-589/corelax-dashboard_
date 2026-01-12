@@ -1,6 +1,7 @@
 // app/api/notifications/route.ts
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
+import { sendPushNotification } from '@/lib/onesignal'
 
 type TargetType = 'all' | 'franchise' | 'location' | 'user'
 
@@ -133,7 +134,12 @@ export async function POST(req: Request) {
           { status: 500 }
         )
       }
-
+      await sendPushNotification({
+    title,
+    body,
+    sendToAll: true,
+    data: { notification_id: notification.id },
+  })
       userIds = (data || [])
         .map((row: any) => row.user_id?.toString())
         .filter(Boolean)
@@ -229,6 +235,26 @@ export async function POST(req: Request) {
           },
           { status: 500 }
         )
+      }
+
+      /* -----------------------------------------------------
+       * 4. Send push notification via OneSignal (best-effort)
+       * --------------------------------------------------- */
+      try {
+        await sendPushNotification({
+          title,
+          body,
+          userIds,
+          data: {
+            notification_id: notification.id,
+            category,
+            target_type,
+            target_value,
+          },
+        })
+      } catch (err) {
+        console.error('OneSignal push failed:', err)
+        // don't fail the request on push failure
       }
     }
 
