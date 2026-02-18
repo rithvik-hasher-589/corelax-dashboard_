@@ -1,6 +1,6 @@
 // app/api/notifications/route.ts
 import { NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabaseAdmin'
+import { createAdminClient, queryUntypedTable } from '@/lib/supabaseAdmin'
 import { sendPushNotification } from '@/lib/onesignal'
 
 type TargetType = 'all' | 'franchise' | 'location' | 'user'
@@ -16,17 +16,26 @@ type CreateNotificationBody = {
   created_by?: string | null
 }
 
+type NotificationRow = {
+  id: string
+  title: string
+  body: string
+  category?: string | null
+  image_url?: string | null
+  target_type: string
+  target_value?: string | null
+  expires_at?: string | null
+  created_by?: string | null
+  created_at?: string
+}
+
 /**
  * GET /api/notifications
  * Fetch all notifications from the database
  */
 export async function GET() {
   try {
-    const supabase = createAdminClient
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: notifications, error } = await (supabase as any)
-      .from('notifications')
+    const { data: notifications, error } = await queryUntypedTable<NotificationRow>('notifications')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(100)
@@ -88,9 +97,7 @@ export async function POST(req: Request) {
     /* -----------------------------------------------------
      * 1. Insert notification
      * --------------------------------------------------- */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: notification, error: notificationError } = await (supabase as any)
-      .from('notifications')
+    const { data: notification, error: notificationError } = await queryUntypedTable<NotificationRow>('notifications')
       .insert({
         title,
         body,
@@ -122,8 +129,7 @@ export async function POST(req: Request) {
     let userIds: string[] = []
 
     if (target_type === 'all') {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('profiles')
         .select('user_id')
 
@@ -135,13 +141,14 @@ export async function POST(req: Request) {
         )
       }
       await sendPushNotification({
-    title,
-    body,
-    sendToAll: true,
-    data: { notification_id: notification.id },
-  })
+        title,
+        body,
+        sendToAll: true,
+        data: { notification_id: notification.id },
+      })
+
       userIds = (data || [])
-        .map((row: any) => row.user_id?.toString())
+        .map((row) => row.user_id?.toString())
         .filter(Boolean)
     }
 
@@ -153,8 +160,7 @@ export async function POST(req: Request) {
         )
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('profiles')
         .select('user_id')
         .eq('franchise_id', target_value)
@@ -168,7 +174,7 @@ export async function POST(req: Request) {
       }
 
       userIds = (data || [])
-        .map((row: any) => row.user_id?.toString())
+        .map((row) => row.user_id?.toString())
         .filter(Boolean)
     }
 
@@ -180,8 +186,7 @@ export async function POST(req: Request) {
         )
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('profiles')
         .select('user_id')
         .eq('location_id', target_value)
@@ -195,7 +200,7 @@ export async function POST(req: Request) {
       }
 
       userIds = (data || [])
-        .map((row: any) => row.user_id?.toString())
+        .map((row) => row.user_id?.toString())
         .filter(Boolean)
     }
 
@@ -221,9 +226,7 @@ export async function POST(req: Request) {
         read_at: null,
       }))
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error: fanoutError } = await (supabase as any)
-        .from('user_notifications')
+      const { error: fanoutError } = await queryUntypedTable('user_notifications')
         .insert(rows)
 
       if (fanoutError) {

@@ -170,7 +170,7 @@ import { createLocationSchema } from '@/lib/validation/location'
 import { LocationAdminClient } from '@/lib/location-admin-client'
 import { useState, useEffect } from 'react'
 import { useToast } from '@/hooks/use-toast'
-import type { CreateLocationPayload } from '@/types'
+import type { CreateLocationPayload } from '@/lib/validation/location'
 
 interface Franchise {
   id: string
@@ -210,12 +210,12 @@ export default function AddStoreDialog({
   const [franchiseLoading, setFranchiseLoading] = useState(false)
   const [franchiseError, setFranchiseError] = useState<string | null>(null)
 
-  const form = useForm<CreateLocationPayload>({
-    resolver: zodResolver(createLocationSchema as any),
+  const form = useForm({
+    resolver: zodResolver(createLocationSchema),
     defaultValues,
   })
 
-  const { register, handleSubmit, reset, setValue } = form
+  const { register, handleSubmit, reset } = form
 
   // fetch franchises when component mounts / dialog opens
   useEffect(() => {
@@ -229,9 +229,9 @@ export default function AddStoreDialog({
         const body = await res.json()
         if (!mounted) return
         setFranchises(body.franchises ?? [])
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('loadFranchises error', err)
-        setFranchiseError(err?.message ?? String(err))
+        setFranchiseError(err instanceof Error ? err.message : String(err))
       } finally {
         if (mounted) setFranchiseLoading(false)
       }
@@ -248,11 +248,11 @@ export default function AddStoreDialog({
     if (initialValues && initialValues.id) {
       reset({
         name: initialValues.name ?? '',
-        address: (initialValues.address as any) ?? '',
+        address: initialValues.address ?? '',
         capacity: initialValues.capacity ?? 4,
         timezone: initialValues.timezone ?? 'Asia/Tokyo',
         maxVisitMinutes: initialValues.maxVisitMinutes ?? 60,
-        franchiseId: (initialValues.franchiseId as any) ?? '',
+        franchiseId: initialValues.franchiseId ?? '',
         operatingHours: initialValues.operatingHours ?? {},
         isActive: initialValues.isActive ?? true,
         isDev: initialValues.isDev ?? false,
@@ -277,11 +277,11 @@ export default function AddStoreDialog({
         onCreated?.()
       }
       onOpenChange(false)
-    } catch (err: any) {
+    } catch (err) {
       console.error('Save location error', err)
       toast({
         title: 'Failed to save location',
-        description: err?.message ?? String(err),
+        description: err instanceof Error ? err.message : String(err),
         variant: 'destructive',
       })
     } finally {

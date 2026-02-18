@@ -1,6 +1,7 @@
 'use client'
 
 import { FC } from 'react'
+import Image from 'next/image'
 import SidebarItems, { TabType } from './SidebarItems'
 import { Button } from '@/components/ui/button'
 import { LogOut } from 'lucide-react'
@@ -19,10 +20,13 @@ const Sidebar: FC<SidebarProps> = ({ sidebarOpen, setSidebarOpen, activeTab, set
       <div className="p-4">
         <div className="flex items-center justify-between">
           <div className={`flex items-center ${!sidebarOpen && 'hidden'}`}>
-            <img 
-              src="/assets/corelax_text.png" 
-              alt="Corelax" 
-              className="h-8 object-contain"
+            <Image
+              src="/assets/corelax_text.png"
+              alt="Corelax"
+              width={160}
+              height={32}
+              className="h-8 w-auto object-contain"
+              priority
             />
           </div>
           <Button

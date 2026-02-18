@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Users, CreditCard, Settings } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import Sidebar from './Sidebar'
@@ -34,7 +34,7 @@ export default function Dashboard() {
   const { profile } = useAuth()
 
   // Get franchise/location context based on user role
-  const getFranchiseContext = () => {
+  const getFranchiseContext = useCallback(() => {
     if (profile?.role === 'master_admin') {
       return { franchiseId: undefined, locationId: undefined }
     }
@@ -42,9 +42,9 @@ export default function Dashboard() {
       franchiseId: profile?.franchise_id || undefined,
       locationId: undefined // TODO: Add location selection for staff
     }
-  }
+  }, [profile])
 
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
     try {
       setLoading(true)
       const { franchiseId, locationId } = getFranchiseContext()
@@ -63,13 +63,13 @@ export default function Dashboard() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [getFranchiseContext, timePeriod])
 
   useEffect(() => {
     if (profile && activeTab === 'overview') {
       loadDashboardData()
     }
-  }, [profile, timePeriod, activeTab])
+  }, [profile, activeTab, loadDashboardData])
 
   const renderContent = () => {
     switch (activeTab) {

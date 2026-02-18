@@ -1,7 +1,7 @@
 'use client'
 
 import { FC } from 'react'
-import { Users, CreditCard, Settings, Home, Armchair, Clock, MapPin, Crown, Building2, Terminal, Monitor, Bell } from 'lucide-react'
+import { Users, CreditCard, Settings, Home, Armchair, Clock, MapPin, Crown, Building2, Terminal, Bell } from 'lucide-react'
 import { useAuth } from './AuthWrapper'
 import { UserRole } from '@/types'
 

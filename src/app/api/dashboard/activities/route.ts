@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabaseAdmin'
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import { createAdminClient, queryUntypedTable } from '@/lib/supabaseAdmin'
 
 export interface RecentActivity {
   id: string
@@ -8,6 +7,31 @@ export interface RecentActivity {
   description: string
   timestamp: string
   metadata?: Record<string, unknown>
+}
+
+type UserRow = {
+  user_id: string
+  name: string | null
+  created_at: string | null
+}
+
+type PaymentRow = {
+  id: string
+  amount_cents: number
+  created_at: string | null
+  profiles?: { name?: string | null } | null
+}
+
+type SessionRow = {
+  id: string
+  status: string
+  start_time: string
+  end_time?: string | null
+  profiles?: { name?: string | null } | null
+  location_visits?: {
+    location_id?: string | null
+    locations?: { franchise_id?: string | null } | null
+  } | null
 }
 
 export async function GET(request: NextRequest) {
@@ -51,8 +75,7 @@ export async function GET(request: NextRequest) {
 
     // Get recent sessions - join through location_visits to filter by location/franchise
     // Note: We'll fetch more and filter in memory if needed
-    const sessionQuery = (createAdminClient as any)
-      .from('machine_sessions')
+    const sessionQuery = queryUntypedTable<SessionRow>('machine_sessions')
       .select('id, status, start_time, end_time, profiles!inner(name), location_visits(location_id, locations(franchise_id))')
       .in('status', ['completed', 'active'])
       .order('start_time', { ascending: false })
@@ -65,10 +88,9 @@ export async function GET(request: NextRequest) {
     ])
 
     // Filter sessions by franchise/location if needed
-    let sessions = sessionResult.data || []
+    let sessions = (sessionResult.data || []) as SessionRow[]
     if (franchiseId || locationId) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      sessions = sessions.filter((session: any) => {
+      sessions = sessions.filter((session) => {
         const visit = session.location_visits
         if (!visit) return false
         if (locationId && visit.location_id !== locationId) return false
@@ -79,8 +101,8 @@ export async function GET(request: NextRequest) {
     sessions = sessions.slice(0, 4) // Limit to 4 after filtering
 
     // Process user registrations
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    userResult.data?.forEach((user: any) => {
+    const users = (userResult.data || []) as UserRow[]
+    users.forEach((user) => {
       activities.push({
         id: `user_${user.user_id}`,
         type: 'user_registration',
@@ -91,8 +113,8 @@ export async function GET(request: NextRequest) {
     })
 
     // Process payments
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    paymentResult.data?.forEach((payment: any) => {
+    const payments = (paymentResult.data || []) as unknown as PaymentRow[]
+    payments.forEach((payment) => {
       activities.push({
         id: `payment_${payment.id}`,
         type: 'payment',
@@ -103,8 +125,7 @@ export async function GET(request: NextRequest) {
     })
 
     // Process sessions
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sessions.forEach((session: any) => {
+    sessions.forEach((session) => {
       const isActive = session.status === 'active'
       activities.push({
         id: `session_${session.id}`,

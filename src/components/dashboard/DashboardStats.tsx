@@ -5,10 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DashboardStats as StatsType, TimePeriod } from '@/lib/dashboard-analytics-client'
 import { useEffect, useState } from 'react'
 import { getUsers } from '@/lib/users'
-import { error } from 'console'
 import { getPayments } from '@/lib/payments'
 import { Payment } from '@/types'
-import { set } from 'zod'
 
 interface DashboardStatsProps {
   stats: StatsType | null
@@ -29,12 +27,11 @@ interface Session {
   profiles?: { name: string; email: string }
   machines?: { chair_number?: number; chair_type?: string; machine_number?: number }
 }
-export default function DashboardStats({ stats, loading, selectedPeriod }: DashboardStatsProps) {
-  const [users,setUsers] = useState<number>(0);
-  const[revenue,setRevenue] = useState<number>(0);
-  
-  const[sessionsToday,setSessionsToday] = useState<number>(0);
-  const[chairUtilization,setChairUtilization] = useState<{occupied:number; total:number; percentage:number}>({occupied:0,total:0,percentage:0});
+export default function DashboardStats(props: DashboardStatsProps) {
+  const { stats, selectedPeriod } = props
+  const [users, setUsers] = useState<number>(0)
+  const [revenue, setRevenue] = useState<number>(0)
+  const [sessionsToday, setSessionsToday] = useState<number>(0)
   // if (loading) {
   //   return (
   //     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -54,39 +51,39 @@ export default function DashboardStats({ stats, loading, selectedPeriod }: Dashb
   //   )
   // }
   useEffect(() => {
-    loadUsers();
-    loadRevenue();
-    loadSessionsToday();
-  },[])
+    loadUsers()
+    loadRevenue()
+    loadSessionsToday()
+  }, [])
   const loadUsers = async () => {
     try {
-      const response = await getUsers();
-      setUsers(response.length);
+      const response = await getUsers()
+      setUsers(response.length)
     } catch (error) {
-      console.error('Error fetching users:', error);
+      console.error('Error fetching users:', error)
     }
      // Replace with actual API call
   }
-  const loadRevenue = async()=>{
+  const loadRevenue = async () => {
     try {
-      const response = (await getPayments()) as PaymentWithUser[];
-    const totalRevenue = response.reduce((sum, payment) => sum + payment.amount, 0);
-    setRevenue(totalRevenue);
+      const response = (await getPayments()) as PaymentWithUser[]
+      const totalRevenue = response.reduce((sum, payment) => sum + payment.amount, 0)
+      setRevenue(totalRevenue)
     } catch (error) {
-      console.error('Error fetching payments:', error);
+      console.error('Error fetching payments:', error)
     }
     
   }
-  const loadSessionsToday = async()=>{
+  const loadSessionsToday = async () => {
     try {
       const response = await fetch('/api/sessions')
-    const data = await response.json();
-    const sessions: Session[] = data.sessions;
-  
-    const todaySessions = sessions.filter((s:any) => 
-    new Date(s.start_time).toDateString() === new Date().toDateString()
-  ).length;
-  setSessionsToday(todaySessions)
+      const data = await response.json()
+      const sessions = (data.sessions || []) as Session[]
+
+      const todaySessions = sessions.filter((session) => 
+        new Date(session.start_time).toDateString() === new Date().toDateString()
+      ).length
+      setSessionsToday(todaySessions)
     } catch (error) {
       console.error('Error fetching sessions:', error)
     }

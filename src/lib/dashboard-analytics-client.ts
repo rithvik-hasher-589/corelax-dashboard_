@@ -28,7 +28,7 @@ export interface RecentActivity {
   type: 'user_registration' | 'payment' | 'session_start' | 'session_end' | 'chair_maintenance'
   description: string
   timestamp: string
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 }
 
 export interface WeeklyAnalyticsData {
@@ -67,9 +67,10 @@ export class DashboardAnalyticsClient {
         throw new Error(`Failed to fetch dashboard stats: ${response.status} ${bodyText}`)
       }
       return await response.json()
-    } catch (err: any) {
+    } catch (err) {
       // Network or parsing errors
-      throw new Error(`Network error fetching dashboard stats: ${err?.message || String(err)}`)
+      const message = err instanceof Error ? err.message : String(err)
+      throw new Error(`Network error fetching dashboard stats: ${message}`)
     }
   }
 
@@ -84,9 +85,9 @@ export class DashboardAnalyticsClient {
       const response = await fetch(`/api/dashboard/analytics?${params.toString()}`)
       if (!response.ok) throw new Error('Failed to fetch weekly analytics')
       return await response.json()
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
-      throw new Error(`Network error fetching weekly analytics: ${err?.message || String(err)}`)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      throw new Error(`Network error fetching weekly analytics: ${message}`)
     }
   }
 
@@ -102,9 +103,9 @@ export class DashboardAnalyticsClient {
       const response = await fetch(`/api/dashboard/analytics?${params.toString()}`)
       if (!response.ok) throw new Error('Failed to fetch hourly analytics')
       return await response.json()
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
-      throw new Error(`Network error fetching hourly analytics: ${err?.message || String(err)}`)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      throw new Error(`Network error fetching hourly analytics: ${message}`)
     }
   }
 
@@ -131,8 +132,9 @@ export class DashboardAnalyticsClient {
         throw new Error(`Failed to fetch recent activities: ${response.status} ${bodyText}`)
       }
       return await response.json()
-    } catch (err: any) {
-      throw new Error(`Network error fetching recent activities: ${err?.message || String(err)}`)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      throw new Error(`Network error fetching recent activities: ${message}`)
     }
   }
 }

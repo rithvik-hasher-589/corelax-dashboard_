@@ -61,7 +61,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Run = { id?: string; created_at?: string; status: string; latency_ms?: number; details?: any; error_text?: string };
+type Run = { id?: string; created_at?: string; status: string; latency_ms?: number; details?: Record<string, unknown> | null; error_text?: string };
 
 export default function MonitorPage() {
   const [runs, setRuns] = useState<Run[]>([]);
@@ -96,8 +96,8 @@ export default function MonitorPage() {
         setError("Server returned non-JSON response for history: " + text.slice(0, 1000));
         setRuns([]);
       }
-    } catch (err: any) {
-      setError(String(err));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
       setRuns([]);
     } finally {
       setLoading(false);
@@ -128,8 +128,8 @@ export default function MonitorPage() {
 
       // success, refresh runs
       await fetchRuns();
-    } catch (err: any) {
-      setError(String(err));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setRunning(false);
     }

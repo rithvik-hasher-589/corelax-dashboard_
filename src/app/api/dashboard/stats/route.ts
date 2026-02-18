@@ -1,8 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabaseAdmin'
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import { createAdminClient, queryUntypedTable } from '@/lib/supabaseAdmin'
 
 export type TimePeriod = 'monthly' | 'quarterly' | 'yearly'
+
+type AdminClient = typeof createAdminClient
+
+type PaymentRow = {
+  amount_cents: number
+}
+
+type SessionRow = {
+  location_visits?: {
+    location_id?: string | null
+    locations?: { franchise_id?: string | null } | null
+  } | null
+}
+
+type ChairRow = {
+  id: string
+  status: string | null
+  location_id: string
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -45,7 +63,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-async function getUserStats(supabase: any, franchiseId?: string, startDate?: Date, previousStartDate?: Date) {
+async function getUserStats(supabase: AdminClient, franchiseId?: string, startDate?: Date, previousStartDate?: Date) {
   try {
     // Current period users
     let currentQuery = supabase
@@ -91,7 +109,7 @@ async function getUserStats(supabase: any, franchiseId?: string, startDate?: Dat
   }
 }
 
-async function getRevenueStats(supabase: any, franchiseId?: string, locationId?: string, startDate?: Date, previousStartDate?: Date) {
+async function getRevenueStats(supabase: AdminClient, franchiseId?: string, locationId?: string, startDate?: Date, previousStartDate?: Date) {
   try {
     // Current period revenue
     let currentQuery = supabase
@@ -132,8 +150,10 @@ async function getRevenueStats(supabase: any, franchiseId?: string, locationId?:
       previousQuery
     ])
 
-    const current = currentResult.data?.reduce((sum: number, payment: any) => sum + payment.amount_cents, 0) || 0
-    const previous = previousResult.data?.reduce((sum: number, payment: any) => sum + payment.amount_cents, 0) || 0
+    const currentPayments = (currentResult.data || []) as unknown as PaymentRow[]
+    const previousPayments = (previousResult.data || []) as unknown as PaymentRow[]
+    const current = currentPayments.reduce((sum, payment) => sum + payment.amount_cents, 0)
+    const previous = previousPayments.reduce((sum, payment) => sum + payment.amount_cents, 0)
     const changePercent = previous > 0 ? ((current - previous) / previous) * 100 : 0
 
     return { 
@@ -147,7 +167,7 @@ async function getRevenueStats(supabase: any, franchiseId?: string, locationId?:
   }
 }
 
-async function getSessionsToday(supabase: any, franchiseId?: string, locationId?: string) {
+async function getSessionsToday(supabase: AdminClient, franchiseId?: string, locationId?: string) {
   try {
     // Use JST timezone for "today" calculation
     const { getJSTStartOfDay, getJSTEndOfDay } = await import('@/lib/jst-utils')
@@ -163,18 +183,13 @@ async function getSessionsToday(supabase: any, franchiseId?: string, locationId?
     // TODO: Optimize with proper join query if performance becomes an issue
     
     // Today's sessions (using JST)
-    // use any-cast as `machine_sessions` may not exist in generated types
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const todayQuery = (supabase as any)
-      .from('machine_sessions')
+    const todayQuery = queryUntypedTable<SessionRow>('machine_sessions')
       .select('id, visit_id, location_visits(location_id, locations(franchise_id))', { count: 'exact' })
       .gte('start_time', todayStart.toISOString())
       .lte('start_time', todayEnd.toISOString())
 
     // Yesterday's sessions (using JST)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const yesterdayQuery = (supabase as any)
-      .from('machine_sessions')
+    const yesterdayQuery = queryUntypedTable<SessionRow>('machine_sessions')
       .select('id, visit_id, location_visits(location_id, locations(franchise_id))', { count: 'exact' })
       .gte('start_time', yesterdayStart.toISOString())
       .lt('start_time', todayStart.toISOString())
@@ -185,18 +200,18 @@ async function getSessionsToday(supabase: any, franchiseId?: string, locationId?
     ])
 
     // Filter by franchise/location if needed
-    let todaySessions = todayResult.data || []
-    let yesterdaySessions = yesterdayResult.data || []
+    let todaySessions = (todayResult.data || []) as SessionRow[]
+    let yesterdaySessions = (yesterdayResult.data || []) as SessionRow[]
 
     if (franchiseId || locationId) {
-      todaySessions = todaySessions.filter((session: any) => {
+      todaySessions = todaySessions.filter((session) => {
         const visit = session.location_visits
         if (!visit) return false
         if (locationId && visit.location_id !== locationId) return false
         if (franchiseId && visit.locations?.franchise_id !== franchiseId) return false
         return true
       })
-      yesterdaySessions = yesterdaySessions.filter((session: any) => {
+      yesterdaySessions = yesterdaySessions.filter((session) => {
         const visit = session.location_visits
         if (!visit) return false
         if (locationId && visit.location_id !== locationId) return false
@@ -217,8 +232,7 @@ async function getSessionsToday(supabase: any, franchiseId?: string, locationId?
       const { getJSTStartOfDay, getJSTEndOfDay } = await import('@/lib/jst-utils')
       const todayStart = getJSTStartOfDay()
       const todayEnd = getJSTEndOfDay()
-      const { count } = await supabase
-        .from('machine_sessions')
+      const { count } = await queryUntypedTable('machine_sessions')
         .select('id', { count: 'exact' })
         .gte('start_time', todayStart.toISOString())
         .lte('start_time', todayEnd.toISOString())
@@ -229,26 +243,43 @@ async function getSessionsToday(supabase: any, franchiseId?: string, locationId?
   }
 }
 
-async function getChairUtilization(supabase: any, franchiseId?: string, locationId?: string) {
+async function getChairUtilization(supabase: AdminClient, franchiseId?: string, locationId?: string) {
   try {
-    let query = supabase
-      .from('chairs')
-      .select('status')
-
+    let chairs: Array<{ status: string | null }> | null = null
+    
     if (locationId) {
-      query = query.eq('location_id', locationId)
+      const { data } = await queryUntypedTable<ChairRow>('chairs')
+        .select('status')
+        .eq('location_id', locationId)
+      chairs = data
     } else if (franchiseId) {
-      query = query
-        .select('status, locations!inner(franchise_id)')
-        .eq('locations.franchise_id', franchiseId)
-    }
+      // Get locations for the franchise using untyped query builder
+      const locationQuery = queryUntypedTable<{ id: string; franchise_id: string }>('locations')
+        .select('id')
+        .eq('franchise_id', franchiseId)
+      
+      const locations = await locationQuery
+      const locationIds = locations?.data?.map((l) => l.id) ?? []
 
-    const { data: chairs } = await query
+      if (locationIds.length === 0) {
+        chairs = []
+      } else {
+        // Get chairs in those locations
+        const { data } = await queryUntypedTable<ChairRow>('chairs')
+          .select('status')
+          .in('location_id', locationIds)
+        chairs = data
+      }
+    } else {
+      const { data } = await queryUntypedTable<ChairRow>('chairs')
+        .select('status')
+      chairs = data
+    }
 
     if (!chairs) return { occupied: 0, total: 0, percentage: 0 }
 
     const total = chairs.length
-    const occupied = chairs.filter((chair: any) => chair.status === 'occupied').length
+    const occupied = chairs.filter((chair) => chair.status === 'occupied').length
     const percentage = total > 0 ? Math.round((occupied / total) * 100) : 0
 
     return { occupied, total, percentage }

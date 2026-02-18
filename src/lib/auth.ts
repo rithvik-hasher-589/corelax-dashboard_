@@ -38,7 +38,20 @@ export async function getProfileForUser(
     }
 
     console.log("getProfileForUser: Successfully fetched profile with role:", profile?.role);
-    return profile as User;
+    // Map profile row to app User type (profiles table has no membership_type; default to null)
+    return {
+      user_id: profile.user_id,
+      role: profile.role as User["role"],
+      franchise_id: profile.franchise_id ?? null,
+      name: profile.name ?? "",
+      phone: profile.phone ?? null,
+      membership_type: null,
+      is_approved: profile.is_approved ?? false,
+      approved_by: profile.approved_by ?? null,
+      approved_at: profile.approved_at ?? null,
+      created_at: profile.created_at ?? null,
+      updated_at: profile.updated_at ?? null,
+    } satisfies User;
   } catch (error) {
     console.error("getProfileForUser: Exception during profile fetch:", error);
     return null;

@@ -366,7 +366,7 @@ const submit = async (e?: React.FormEvent<HTMLFormElement>) => {
     fetchMachines()
   } catch (err) {
     console.error('submit machine error', err)
-    alert((err as any).message ?? 'Error')
+    alert(err instanceof Error ? err.message : 'Error')
   }
 }
 
@@ -524,7 +524,7 @@ useEffect(() => {
                 ) : machines.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
-                      No machines found. Click "Add Machine" to create one.
+                      No machines found. Click &quot;Add Machine&quot; to create one.
                     </td>
                   </tr>
                 ) : machines.map((m) => (
@@ -571,7 +571,7 @@ useEffect(() => {
             </div>
           ) : machines.length === 0 ? (
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center text-gray-500">
-              No machines found. Click "Add Machine" to create one.
+              No machines found. Click &quot;Add Machine&quot; to create one.
             </div>
           ) : machines.map((m) => (
             <div key={m.id} className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 hover:shadow-md transition-shadow duration-200">

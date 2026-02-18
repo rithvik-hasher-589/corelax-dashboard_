@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Bell, Send, Loader2, Users, Building2, User, Tag, MessageSquare, Inbox, RefreshCw, Clock } from "lucide-react";
+import { Bell, Send, Loader2, Users, Building2, User, MessageSquare, Inbox, RefreshCw, Clock } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -102,7 +102,7 @@ export default function NotificationPage() {
         try {
           const json = await res.json();
           details = json?.error || json?.details || JSON.stringify(json);
-        } catch (e) {
+        } catch {
           details = res.statusText || "Unknown server error";
         }
         alert("Failed to send notification: " + details);

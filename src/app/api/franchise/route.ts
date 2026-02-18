@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabaseAdmin";
+import { createAdminClient, queryUntypedTable } from "@/lib/supabaseAdmin";
 import {
   FranchiseDetails,
   CreateFranchiseRequest,
 } from "@/lib/franchise-analytics-client";
+
+type AdminClient = typeof createAdminClient;
 
 // export async function GET(request: NextRequest) {
 //   try {
@@ -63,9 +64,7 @@ import {
 
 export async function GET() {
   try {
-    const supabase = createAdminClient // make sure you call the factory
-    const { data, error } = await (supabase as any)
-      .from('franchises_test')
+    const { data, error } = await queryUntypedTable<{ id: string; name: string }>('franchises_test')
       .select('id, name')
       .order('name', { ascending: true })
 
@@ -185,7 +184,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function getFranchiseStats(supabase: any, franchiseId: string) {
+async function getFranchiseStats(supabase: AdminClient, franchiseId: string) {
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
   startOfMonth.setHours(0, 0, 0, 0);
@@ -196,7 +195,7 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
     .select("id")
     .eq("franchise_id", franchiseId);
 
-  const locationIds = locations?.map((loc: any) => loc.id) || [];
+  const locationIds = locations?.map((loc) => loc.id) || [];
 
   const [usersResult, revenueResult, sessionsResult, chairsResult] =
     await Promise.all([
@@ -206,27 +205,23 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
         .eq("franchise_id", franchiseId)
         .eq("role", "customer"),
 
-      supabase
-        .from("payments")
+      queryUntypedTable<{ amount_cents: number }>('payments')
         .select("amount_cents")
         .eq("franchise_id", franchiseId)
         .eq("status", "completed"),
 
-      supabase
-        .from("machine_sessions")
+      queryUntypedTable('machine_sessions')
         .select("id", { count: "exact" })
         .eq("franchise_id", franchiseId),
 
       locationIds.length > 0 
-        ? supabase
-            .from("chairs")
-            .select("id", { count: "exact" })
-            .in("location_id", locationIds)
+        ? queryUntypedTable('chairs')
+            .select('id', { count: 'exact' })
+            .in('location_id', locationIds)
         : { count: 0 }
     ]);
 
-  const monthlyRevenueResult = await supabase
-    .from("payments")
+  const monthlyRevenueResult = await queryUntypedTable<{ amount_cents: number }>('payments')
     .select("amount_cents")
     .eq("franchise_id", franchiseId)
     .eq("status", "completed")
@@ -234,12 +229,12 @@ async function getFranchiseStats(supabase: any, franchiseId: string) {
 
   const totalRevenue =
     revenueResult.data?.reduce(
-      (sum: number, payment: any) => sum + payment.amount_cents,
+      (sum: number, payment: { amount_cents: number }) => sum + payment.amount_cents,
       0
     ) || 0;
   const monthlyRevenue =
     monthlyRevenueResult.data?.reduce(
-      (sum: number, payment: any) => sum + payment.amount_cents,
+      (sum: number, payment: { amount_cents: number }) => sum + payment.amount_cents,
       0
     ) || 0;
 

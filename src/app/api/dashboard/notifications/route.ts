@@ -1,26 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server'
 import admin from 'firebase-admin'
-import { createAdminClient } from '@/lib/supabaseAdmin'
-import { Database } from '@/types/supabase'
+import { queryUntypedTable } from '@/lib/supabaseAdmin'
 
-// Use the same pattern as other routes in the app router
-const supabase = createAdminClient
+type NotificationRow = {
+  id: string
+  title: string
+  body: string
+}
 
-if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
-  throw new Error('Missing FIREBASE_SERVICE_ACCOUNT env (JSON string) for Firebase Admin')
+type UserIdRow = {
+  id: string
+}
+
+type FcmTokenRow = {
+  token: string | null
 }
 
 declare global {
   // eslint-disable-next-line no-var
   var __firebaseAdminApp: admin.app.App | undefined
 }
-if (!global.__firebaseAdminApp) {
-  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT as string)
+
+function getFirebaseApp(): admin.app.App {
+  if (global.__firebaseAdminApp) return global.__firebaseAdminApp
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT
+  if (!raw) throw new Error('Missing FIREBASE_SERVICE_ACCOUNT env (JSON string) for Firebase Admin')
+  const serviceAccount = JSON.parse(raw) as admin.ServiceAccount
   global.__firebaseAdminApp = admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount as admin.ServiceAccount)
+    credential: admin.credential.cert(serviceAccount)
   })
+  return global.__firebaseAdminApp
 }
-const firebaseApp = global.__firebaseAdminApp!
 
 export async function POST(request: NextRequest) {
   try {
@@ -36,10 +46,9 @@ export async function POST(request: NextRequest) {
     }
 
     // 1) Insert into notifications
-    const { data: notificationRow, error: notifErr } = await (supabase as any)
-      .from<Database['public']['Tables']['notifications']['Row']>('notifications')
+    const { data: notificationRow, error: notifErr } = await queryUntypedTable<NotificationRow>('notifications')
       .insert([{ title, body: messageBody }])
-      .select()
+      .select('id, title, body')
       .single()
 
     if (notifErr || !notificationRow) {
@@ -51,9 +60,9 @@ export async function POST(request: NextRequest) {
     // 2) Resolve target users
     let userIds: string[] = []
     if (target.type === 'all') {
-      const usersRes = await (supabase as any).from('users').select('id')
+      const usersRes = await queryUntypedTable<UserIdRow>('users').select('id')
       if (usersRes.error) throw usersRes.error
-      userIds = (usersRes.data || []).map((u: any) => u.id)
+      userIds = (usersRes.data || []).map((u) => u.id)
     } else if (target.type === 'user_ids') {
       userIds = (target.user_ids || []).filter(Boolean)
     }
@@ -68,26 +77,25 @@ export async function POST(request: NextRequest) {
       notification_id: notification.id,
       read: false
     }))
-    const { error: unErr } = await (supabase as any).from('user_notifications').insert(userNotifications)
+    const { error: unErr } = await queryUntypedTable('user_notifications').insert(userNotifications)
     if (unErr) console.warn('user_notifications insert warning:', unErr)
 
     // 4) Fetch FCM tokens for those users
-    const { data: tokenRows, error: tokenErr } = await (supabase as any)
-      .from('fcm_tokens')
+    const { data: tokenRows, error: tokenErr } = await queryUntypedTable<FcmTokenRow>('fcm_tokens')
       .select('user_id, token')
       .in('user_id', userIds)
     if (tokenErr) throw tokenErr
 
-    const tokens = (tokenRows || [])
-      .map((r: any) => r.token)
-      .filter((t: string | null | undefined) => typeof t === 'string' && t.trim().length > 0)
+    const tokens: string[] = (tokenRows || [])
+      .map((r) => r.token)
+      .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
 
     if (tokens.length === 0) {
       return NextResponse.json({ message: 'No FCM tokens found', notification_id: notification.id })
     }
 
     // 5) Send push via Firebase Admin
-    const messaging = firebaseApp.messaging()
+    const messaging = getFirebaseApp().messaging()
     const chunkSize = 500
     let successCount = 0
     let failureCount = 0
@@ -117,7 +125,7 @@ export async function POST(request: NextRequest) {
 
     // Optional: remove invalid tokens from DB
     if (deleteTokenCandidates.length > 0) {
-      await (supabase as any).from('fcm_tokens').delete().in('token', deleteTokenCandidates)
+      await queryUntypedTable('fcm_tokens').delete().in('token', deleteTokenCandidates)
     }
 
     console.info('Push send result:', { successCount, failureCount })

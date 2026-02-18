@@ -23,33 +23,46 @@ export const createAdminClient = createClient<Database>(finalUrl, finalKey, {
 
 // Type-safe helper for querying tables not in generated types
 // This is better than using 'as any' everywhere
-export function queryUntypedTable<T = unknown>(
-  tableName: string
-) {
-  // We know the table exists, but TypeScript doesn't
-  // This is a type-safe wrapper that still enforces the result type
+type UntypedQueryError = { message: string; code?: string }
+
+type UntypedQueryResult<T> = {
+  data: T[] | null
+  error: UntypedQueryError | null
+  count?: number | null
+}
+
+type UntypedSingleResult<T> = {
+  data: T | null
+  error: UntypedQueryError | null
+}
+
+type UntypedQueryBuilder<T> = PromiseLike<UntypedQueryResult<T>> & {
+  select: (
+    columns?: string,
+    options?: { count?: 'exact' | 'planned' | 'estimated' }
+  ) => UntypedQueryBuilder<T>
+  insert: (values: Partial<T> | Partial<T>[]) => UntypedQueryBuilder<T>
+  update: (values: Partial<T>) => UntypedQueryBuilder<T>
+  delete: () => UntypedQueryBuilder<T>
+  eq: (
+    column: string,
+    value: string | number | boolean | null
+  ) => UntypedQueryBuilder<T>
+  in: (column: string, values: Array<string | number>) => UntypedQueryBuilder<T>
+  gte: (column: string, value: string | number) => UntypedQueryBuilder<T>
+  lte: (column: string, value: string | number) => UntypedQueryBuilder<T>
+  lt: (column: string, value: string | number) => UntypedQueryBuilder<T>
+  order: (
+    column: string,
+    options?: { ascending?: boolean }
+  ) => UntypedQueryBuilder<T>
+  limit: (count: number) => UntypedQueryBuilder<T>
+  single: () => Promise<UntypedSingleResult<T>>
+  maybeSingle: () => Promise<UntypedSingleResult<T>>
+}
+
+export function queryUntypedTable<T = unknown>(tableName: string) {
   return (createAdminClient as unknown as {
-    from: (table: string) => {
-      select: (columns: string) => {
-        gte: (column: string, value: string) => {
-          lte: (column: string, value: string) => Promise<{
-            data: T[] | null;
-            error: { message: string; code?: string } | null;
-          }>;
-        };
-        in: (column: string, values: string[]) => Promise<{
-          data: T[] | null;
-          error: { message: string; code?: string } | null;
-        }>;
-        eq: (column: string, value: string) => {
-          gte: (column: string, value: string) => {
-            lte: (column: string, value: string) => Promise<{
-              data: T[] | null;
-              error: { message: string; code?: string } | null;
-            }>;
-          };
-        };
-      };
-    };
-  }).from(tableName);
+    from: (table: string) => UntypedQueryBuilder<T>
+  }).from(tableName)
 }

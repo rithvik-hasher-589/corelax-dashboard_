@@ -1,6 +1,7 @@
 'use client'
 
 import { FC } from 'react'
+import Image from 'next/image'
 import { Menu, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
@@ -15,10 +16,13 @@ interface MobileSidebarProps {
 const MobileSidebar: FC<MobileSidebarProps> = ({ activeTab, setActiveTab }) => {
   return (
     <div className="md:hidden p-4 h-16 flex items-center justify-between shadow-sm bg-white">
-      <img 
-        src="/assets/corelax_text.png" 
-        alt="Corelax" 
-        className="h-8 object-contain"
+      <Image
+        src="/assets/corelax_text.png"
+        alt="Corelax"
+        width={160}
+        height={32}
+        className="h-8 w-auto object-contain"
+        priority
       />
       <Sheet>
         <SheetTrigger asChild>
@@ -29,10 +33,13 @@ const MobileSidebar: FC<MobileSidebarProps> = ({ activeTab, setActiveTab }) => {
         <SheetContent side="left" className="p-0 w-64">
           <div className="h-screen flex flex-col bg-white">
             <div className="p-4">
-              <img 
-                src="/assets/corelax_text.png" 
-                alt="Corelax" 
-                className="h-8 object-contain"
+              <Image
+                src="/assets/corelax_text.png"
+                alt="Corelax"
+                width={160}
+                height={32}
+                className="h-8 w-auto object-contain"
+                priority
               />
             </div>
             <SidebarItems 

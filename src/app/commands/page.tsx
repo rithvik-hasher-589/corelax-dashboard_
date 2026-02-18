@@ -22,7 +22,13 @@ type Quick = {
   label: string
   service: string
   command: string
-  payload: Record<string, any>
+  payload: Record<string, unknown>
+}
+
+declare global {
+  interface Window {
+    __cmd_payload_for_confirm?: Record<string, unknown>
+  }
 }
 
 const QUICK_SNIPPETS: Quick[] = [
@@ -57,7 +63,7 @@ export default function CommandRunner() {
   const [error, setError] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
-  function useQuick(q: Quick) {
+  function applyQuick(q: Quick) {
     setService(q.service)
     setCommand(q.command)
     setPayloadText(JSON.stringify(q.payload, null, 2))
@@ -70,12 +76,12 @@ export default function CommandRunner() {
       const parsed = JSON.parse(payloadText || '{}')
       setPayloadText(JSON.stringify(parsed, null, 2))
       setError(null)
-    } catch (e: any) {
-      setError('Invalid JSON: ' + (e.message ?? 'parse error'))
+    } catch (err) {
+      setError('Invalid JSON: ' + (err instanceof Error ? err.message : 'parse error'))
     }
   }
 
-  async function run(payloadObj: object) {
+  async function run(payloadObj: Record<string, unknown>) {
     if (!service.trim() || !command.trim()) {
       setError('Service and command are required.')
       return
@@ -102,8 +108,8 @@ export default function CommandRunner() {
       } else {
         setResult(JSON.stringify(body.result ?? body, null, 2))
       }
-    } catch (e: any) {
-      setError(e?.message ?? String(e))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
     } finally {
       setRunning(false)
       setConfirmOpen(false)
@@ -112,19 +118,19 @@ export default function CommandRunner() {
 
   const onRunClick = () => {
     try {
-      const parsed = JSON.parse(payloadText || '{}')
+      const parsed = JSON.parse(payloadText || '{}') as Record<string, unknown>
       // show confirm modal
       setConfirmOpen(true)
       setError(null)
       // store parsed payload somewhere? We'll pass it when confirmed
-      ;(window as any).__cmd_payload_for_confirm = parsed
-    } catch (e: any) {
-      setError('Invalid JSON payload: ' + (e.message ?? 'parse error'))
+      window.__cmd_payload_for_confirm = parsed
+    } catch (err) {
+      setError('Invalid JSON payload: ' + (err instanceof Error ? err.message : 'parse error'))
     }
   }
 
   const confirmRun = () => {
-    const payload = (window as any).__cmd_payload_for_confirm ?? {}
+    const payload = window.__cmd_payload_for_confirm ?? {}
     run(payload)
   }
 
@@ -159,7 +165,7 @@ export default function CommandRunner() {
             {QUICK_SNIPPETS.map(q => (
               <button
                 key={q.id}
-                onClick={() => useQuick(q)}
+                onClick={() => applyQuick(q)}
                 className="w-full text-left p-2 rounded border hover:shadow-sm flex items-center gap-2"
                 title={q.label}
               >

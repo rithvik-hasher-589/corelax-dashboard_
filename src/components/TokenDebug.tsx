@@ -9,22 +9,30 @@ export default function TokenDebug() {
     let mounted = true
 
     ;(async () => {
-      const { data: { session } = {} as any } = await supabase.auth.getSession()
+      const { data } = await supabase.auth.getSession()
+      const session = data.session
       if (!mounted) return
       setToken(session?.access_token ?? null)
       console.log('access token', session?.access_token)
     })()
 
-    const { data: { subscription } = {} as any } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authData } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return
       setToken(session?.access_token ?? null)
     })
+    const subscription = authData.subscription
 
     return () => {
       mounted = false
       subscription?.unsubscribe?.()
     }
   }, [])
+
+  useEffect(() => {
+    if (token) {
+      console.debug('access token updated')
+    }
+  }, [token])
 
   return null
 }

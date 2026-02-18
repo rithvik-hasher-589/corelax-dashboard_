@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabaseAdmin'
+import { createAdminClient, queryUntypedTable } from '@/lib/supabaseAdmin'
 
 export async function GET(request: NextRequest) {
   try {
@@ -60,8 +60,7 @@ export async function GET(request: NextRequest) {
       const startOfNextMonth = new Date(currentYear, currentMonth, 1)
 
       // Current month payments
-      const { data: currentPayments } = await supabase
-        .from('payments')
+      const { data: currentPayments } = await queryUntypedTable<{ amount_cents: number; commission_cents: number | null }>('payments')
         .select('amount_cents, commission_cents')
         .eq('franchise_id', franchise.id)
         .eq('status', 'completed')
@@ -69,9 +68,7 @@ export async function GET(request: NextRequest) {
         .lt('created_at', startOfNextMonth.toISOString())
 
       // Current month sessions
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data: currentSessions } = await (supabase as any)
-        .from('machine_sessions')
+      const { data: currentSessions } = await queryUntypedTable<{ id: string; user_id: string }>('machine_sessions')
         .select('id, user_id')
         .eq('franchise_id', franchise.id)
         .gte('start_time', startOfMonth.toISOString())
@@ -81,8 +78,7 @@ export async function GET(request: NextRequest) {
       const currentMonthRevenue = currentPayments?.reduce((sum, p) => sum + p.amount_cents, 0) || 0
       const currentMonthCommission = currentPayments?.reduce((sum, p) => sum + (p.commission_cents ?? 0), 0) || 0
       const currentMonthSessions = currentSessions?.length || 0
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const currentMonthUniqueUsers = new Set((currentSessions || []).map((s: any) => s.user_id)).size
+      const currentMonthUniqueUsers = new Set((currentSessions || []).map((s) => s.user_id)).size
 
       // Combine current month with historical data
       const allMonthlyData = [

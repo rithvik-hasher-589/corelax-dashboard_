@@ -25,7 +25,7 @@ export async function GET() {
     const { data, error } = await supabase.from("synthetic_checks").select("*").order("created_at", { ascending: false }).limit(50);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json(data || []);
-  } catch (err: any) {
-    return NextResponse.json({ error: String(err) }, { status: 500 });
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }

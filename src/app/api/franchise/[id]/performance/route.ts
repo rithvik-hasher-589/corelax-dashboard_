@@ -50,7 +50,7 @@ export async function GET(
       // Current month revenue
       const { data: currentRevenue } = await supabase
         .from('payments')
-        .select('amount_cents, commission_cents')
+        .select('amount, commission')
         .eq('location_id', location.id)
         .eq('status', 'completed')
         .gte('created_at', startOfMonth.toISOString())
@@ -66,8 +66,8 @@ export async function GET(
         .lt('start_time', startOfNextMonth.toISOString())
 
       // Calculate current month metrics
-      const currentMonthRevenue = currentRevenue?.reduce((sum, payment) => sum + payment.amount_cents, 0) || 0
-      const currentMonthCommission = currentRevenue?.reduce((sum, payment) => sum + (payment.commission_cents ?? 0), 0) || 0
+      const currentMonthRevenue = currentRevenue?.reduce((sum, payment) => sum + payment.amount, 0) || 0
+      const currentMonthCommission = currentRevenue?.reduce((sum, payment) => sum + (payment.commission ?? 0), 0) || 0
       const currentMonthSessions = currentSessions?.length || 0
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const currentMonthUniqueUsers = new Set((currentSessions || []).map((s: any) => s.user_id)).size

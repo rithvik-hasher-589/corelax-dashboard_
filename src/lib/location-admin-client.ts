@@ -1,5 +1,5 @@
 
-import type { CreateLocationPayload } from '@/types'
+import type { CreateLocationPayload } from '@/lib/validation/location'
 
 export const LocationAdminClient = {
   async listLocations() {

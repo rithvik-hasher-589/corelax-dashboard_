@@ -1,7 +1,6 @@
 // src/app/api/commands/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 async function isAdmin(req: NextRequest) {
   // Short example: header-based secret. Replace with real session+role check.
@@ -30,9 +29,14 @@ export async function POST(req: NextRequest) {
 
     // call RPC using admin client
     // Adjust param names if your DB function expects different keys
-    // use any to call a custom RPC name not present in generated types
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (createAdminClient as any).rpc('enqueue_command', {
+    const supabase = createAdminClient as unknown as {
+      rpc: (
+        fn: string,
+        params: Record<string, unknown>
+      ) => Promise<{ data: unknown; error: { message?: string } | null }>
+    }
+
+    const { data, error } = await supabase.rpc('enqueue_command', {
       service_name: service,
       command,
       payload: payload ?? {}

@@ -1,7 +1,6 @@
 import Dashboard from '@/components/Dashboard'
 import AuthWrapper from '@/components/AuthWrapper'
 import TokenDebug from '@/components/TokenDebug'
-import { supabase } from '@/lib/supabase';
 // const {
 //   data: { session },
 // } = await supabase.auth.getSession();

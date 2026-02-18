@@ -1,6 +1,11 @@
 import { supabase } from './supabase'
 import { User } from '@/types'
 
+// Sessions table exists in DB but is not in generated Database types
+function fromSessions() {
+  return (supabase as { from: (table: string) => ReturnType<typeof supabase['from']> }).from('sessions')
+}
+
 export async function getUsers(): Promise<User[]> {
   const { data, error } = await supabase
     .from('profiles')
@@ -215,7 +220,7 @@ export interface UserLocation {
 }
 
 export async function getUserSessions(userId: string): Promise<UserSession[]> {
-  const res = await supabase['from']('sessions').select(`
+  const res = await fromSessions().select(`
       id,
       duration,
       created_at,
@@ -260,7 +265,7 @@ export async function getUserSessions(userId: string): Promise<UserSession[]> {
 }
 
 export async function getUserLocations(userId: string): Promise<UserLocation[]> {
-  const res = await supabase['from']('sessions').select(`
+  const res = await fromSessions().select(`
       locations (
         id,
         name,
@@ -338,8 +343,7 @@ export async function exportAllUsersCSV(): Promise<string> {
   }
 
   // Build query based on role
-  let sessionsQuery = supabase
-    .from('sessions')
+  let sessionsQuery = fromSessions()
     .select(`
       created_at,
       duration,

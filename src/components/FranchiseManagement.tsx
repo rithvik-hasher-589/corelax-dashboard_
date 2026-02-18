@@ -26,7 +26,6 @@ import {
 import {
   FranchiseDetails,
   FranchiseStats,
-  franchiseAnalyticsClient,
 } from "@/lib/franchise-analytics-client";
 import { useAuth } from "@/components/AuthWrapper";
 import AddFranchiseModal from "@/components/franchise/AddFranchiseModal";
